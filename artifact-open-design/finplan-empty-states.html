@@ -1,0 +1,390 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0F172A">
+<title>FinPlan — Empty States</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0F172A;--surface:#1E293B;--surface-alt:#273548;--surface-hi:#334155;
+  --fg:#F1F5F9;--fg2:#94A3B8;--fg3:#64748B;
+  --border:#334155;
+  --green:#34D399;--green-bg:rgba(52,211,153,.1);
+  --red:#FB7185;--red-bg:rgba(251,113,133,.1);
+  --blue:#60A5FA;--blue-bg:rgba(96,165,250,.1);
+  --orange:#FBBF24;--orange-bg:rgba(251,191,36,.1);
+  --active:#3B82F6;
+  --r:12px;--r-sm:8px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --ease:.2s ease;
+  --nav-h:60px
+}
+
+html{font-family:var(--font);-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--fg)}
+body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--fg);overflow-x:hidden}
+
+.app{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);position:relative}
+
+/* ── State Switcher ── */
+.switcher{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:300;display:flex;gap:4px;padding:10px 14px;background:rgba(15,23,42,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.sw-btn{flex:1;padding:8px 6px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--fg3);font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;transition:all .15s;text-align:center}
+.sw-btn:hover{border-color:var(--fg3);color:var(--fg2)}
+.sw-btn.act{background:var(--active);border-color:var(--active);color:#fff}
+
+/* ── Screen ── */
+.screen{display:none;min-height:100vh;min-height:100dvh;flex-direction:column;position:relative}
+.screen.active{display:flex}
+
+/* ── Bottom Nav ── */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:var(--nav-h);background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom,0);z-index:100}
+.ni{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 12px;border-radius:10px;cursor:pointer;transition:all .15s;background:none;border:none;font-family:var(--font);-webkit-tap-highlight-color:transparent}
+.ni-icon{font-size:18px;line-height:1}
+.ni-lbl{font-size:10px;font-weight:600;color:var(--fg3);transition:color .15s}
+.ni.act .ni-lbl{color:var(--active)}
+.ni.act{background:rgba(59,130,246,.08)}
+
+/* ════════════════════════════════════
+   EMPTY STATE CENTER LAYOUT
+   ════════════════════════════════════ */
+.empty-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 32px calc(var(--nav-h) + 32px);text-align:center}
+
+/* Illustration container */
+.illust{position:relative;width:180px;height:180px;margin-bottom:28px}
+
+/* ── Calendar Illustration (Screen A) ── */
+.cal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.cal-body{width:110px;height:120px;background:var(--surface);border:1px solid var(--border);border-radius:14px;position:relative;overflow:hidden}
+.cal-top{height:32px;background:var(--active);border-radius:13px 13px 0 0;display:flex;align-items:center;justify-content:center;gap:8px}
+.cal-ring{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
+.cal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:10px 10px 8px}
+.cal-dot{width:100%;aspect-ratio:1;border-radius:3px;background:var(--surface-hi)}
+.cal-dot.filled{background:var(--active);opacity:.6}
+.cal-dot.today{background:var(--green);box-shadow:0 0 8px rgba(52,211,153,.3)}
+
+/* Sparkles */
+.sparkle{position:absolute;animation:sparkleFloat 3s ease-in-out infinite}
+.sparkle:nth-child(2){animation-delay:.5s}
+.sparkle:nth-child(3){animation-delay:1.2s}
+.sparkle:nth-child(4){animation-delay:1.8s}
+.sparkle:nth-child(5){animation-delay:.8s}
+
+@keyframes sparkleFloat{
+  0%,100%{opacity:.6;transform:translateY(0) scale(1)}
+  50%{opacity:1;transform:translateY(-6px) scale(1.15)}
+}
+
+/* ── Clipboard Illustration (Screen B) ── */
+.clip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.clip-body{width:100px;height:124px;background:var(--surface);border:1px solid var(--border);border-radius:12px;position:relative;padding:22px 12px 12px}
+.clip-clip{width:36px;height:18px;background:var(--fg3);border-radius:9px 9px 0 0;position:absolute;top:-8px;left:50%;transform:translateX(-50%)}
+.clip-inner{border-radius:6px;overflow:hidden}
+.clip-line{height:4px;border-radius:2px;background:var(--surface-hi);margin-bottom:8px}
+.clip-line:last-child{margin-bottom:0;width:60%}
+
+.clip-pen{position:absolute;right:-16px;bottom:8px;width:10px;height:60px;background:var(--orange);border-radius:3px;transform:rotate(-25deg);box-shadow:0 2px 8px rgba(251,191,36,.2)}
+.clip-pen::before{content:'';position:absolute;top:-5px;left:1px;width:8px;height:12px;background:var(--orange);border-radius:2px 2px 0 0;clip-path:polygon(0 0,100% 0,50% 100%)}
+.clip-pen::after{content:'';position:absolute;bottom:0;left:0;width:100%;height:8px;background:var(--surface-hi);border-radius:0 0 2px 2px}
+
+/* ── Text & Buttons ── */
+.empty-illust{margin-bottom:24px}
+.empty-heading{font-size:22px;font-weight:700;line-height:1.35;color:var(--fg);margin-bottom:10px;letter-spacing:-.01em}
+.empty-sub{font-size:14px;font-weight:500;color:var(--fg2);line-height:1.6;margin-bottom:28px;max-width:300px}
+.empty-primary{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:14px 28px;border-radius:var(--r);border:none;
+  background:var(--active);color:#fff;
+  font-size:15px;font-weight:700;font-family:var(--font);
+  cursor:pointer;transition:all .15s;min-width:220px
+}
+.empty-primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.empty-primary:active{transform:translateY(0)}
+
+.empty-small{margin-top:16px;font-size:11px;font-weight:500;color:var(--fg3);display:flex;align-items:center;gap:5px;justify-content:center}
+.empty-small .lock{font-size:13px}
+
+/* ── Deco circles ── */
+.deco{position:absolute;border-radius:50%;opacity:.06;pointer-events:none}
+.deco-1{width:240px;height:240px;background:var(--active);top:50%;left:50%;transform:translate(-50%,-50%)}
+.deco-2{width:320px;height:320px;background:var(--green);top:50%;left:50%;transform:translate(-50%,-50%);opacity:.03}
+
+/* ════════════════════════════════════
+   MODAL / BOTTOM SHEET (Screen C)
+   ════════════════════════════════════ */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;align-items:flex-end;justify-content:center}
+.modal-ov.open{display:flex}
+
+.sheet{width:100%;max-width:430px;background:var(--surface);border-radius:20px 20px 0 0;padding:0;overflow:hidden;animation:sheetUp .3s ease}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+
+.sheet-handle{display:flex;justify-content:center;padding:10px 0 4px}
+.sheet-handle span{width:36px;height:4px;background:var(--surface-hi);border-radius:2px}
+
+.sheet-body{padding:4px 24px 20px;text-align:center}
+.sheet-ico{margin-bottom:12px;display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--red-bg)}
+
+.sheet-title{font-size:18px;font-weight:700;color:var(--fg);margin-bottom:8px}
+.sheet-desc{font-size:13px;font-weight:500;color:var(--fg2);line-height:1.6;margin-bottom:18px}
+
+.sheet-field{text-align:left;margin-bottom:18px}
+.sheet-field-label{font-size:11px;font-weight:600;color:var(--fg3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.sheet-input{
+  width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);
+  font-size:16px;font-weight:600;font-family:var(--font);color:var(--fg);
+  background:var(--bg);transition:border-color .15s;text-align:center;letter-spacing:.08em
+}
+.sheet-input:focus{outline:none;border-color:var(--red)}
+.sheet-input.matched{border-color:var(--red);background:var(--red-bg);color:var(--red)}
+
+.sheet-actions{display:flex;gap:10px}
+.sheet-btn{
+  flex:1;padding:14px 12px;border-radius:var(--r);font-size:14px;font-weight:700;
+  font-family:var(--font);cursor:pointer;transition:all .15s;border:none;text-align:center
+}
+.sheet-btn-cancel{background:transparent;color:var(--fg2);border:1.5px solid var(--border)}
+.sheet-btn-cancel:hover{border-color:var(--fg3);color:var(--fg)}
+.sheet-btn-danger{background:var(--red);color:#fff}
+.sheet-btn-danger:disabled{background:var(--surface-hi);color:var(--fg3);cursor:not-allowed}
+.sheet-btn-danger:not(:disabled):hover{filter:brightness(1.1)}
+
+/* Safe area bottom */
+.sheet-safe{height:env(safe-area-inset-bottom,0)}
+
+/* ── Background screen for modal ── */
+.bg-content{padding:100px 24px calc(var(--nav-h) + 24px);text-align:center}
+.bg-fake{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:14px;text-align:left}
+.bg-fake-line{height:8px;border-radius:4px;background:var(--surface-hi);margin-bottom:10px}
+.bg-fake-line:last-child{margin-bottom:0;width:60%}
+.bg-fake-title{font-size:14px;font-weight:700;color:var(--fg);margin-bottom:12px}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeUp .4s ease both}
+.d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}.d4{animation-delay:.2s}.d5{animation-delay:.25s}
+
+:focus-visible{outline:2px solid var(--active);outline-offset:2px}
+::-webkit-scrollbar{width:0;height:0}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── State Switcher ── -->
+<div class="switcher">
+  <button class="sw-btn act" onclick="showScreen(0)">A — Welcome</button>
+  <button class="sw-btn" onclick="showScreen(1)">B — No Data</button>
+  <button class="sw-btn" onclick="showScreen(2)">C — Confirm</button>
+</div>
+
+<!-- ════════════════════════════════════
+     SCREEN A — First Launch / Welcome
+     ════════════════════════════════════ -->
+<div class="screen active" id="scr-a">
+  <div class="empty-wrap">
+    <div class="deco deco-2"></div>
+    <div class="deco deco-1"></div>
+
+    <div class="illust anim d1">
+      <!-- Calendar with sparkles -->
+      <div class="cal">
+        <div class="cal-body">
+          <div class="cal-top"><span class="cal-ring"></span><span class="cal-ring"></span></div>
+          <div class="cal-grid">
+            <span class="cal-dot"></span><span class="cal-dot filled"></span><span class="cal-dot filled"></span><span class="cal-dot"></span>
+            <span class="cal-dot filled"></span><span class="cal-dot"></span><span class="cal-dot"></span><span class="cal-dot filled"></span>
+            <span class="cal-dot"></span><span class="cal-dot filled"></span><span class="cal-dot today"></span><span class="cal-dot"></span>
+            <span class="cal-dot filled"></span><span class="cal-dot"></span><span class="cal-dot filled"></span><span class="cal-dot"></span>
+          </div>
+        </div>
+      </div>
+      <!-- Sparkles -->
+      <svg class="sparkle" style="top:8px;right:16px" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M10 2L11.5 8.5L18 10L11.5 11.5L10 18L8.5 11.5L2 10L8.5 8.5Z" fill="#60A5FA" opacity=".7"/>
+      </svg>
+      <svg class="sparkle" style="top:30px;left:8px" width="14" height="14" viewBox="0 0 20 20" fill="none">
+        <path d="M10 2L11.5 8.5L18 10L11.5 11.5L10 18L8.5 11.5L2 10L8.5 8.5Z" fill="#34D399" opacity=".6"/>
+      </svg>
+      <svg class="sparkle" style="bottom:20px;right:6px" width="12" height="12" viewBox="0 0 20 20" fill="none">
+        <path d="M10 2L11.5 8.5L18 10L11.5 11.5L10 18L8.5 11.5L2 10L8.5 8.5Z" fill="#FBBF24" opacity=".6"/>
+      </svg>
+      <svg class="sparkle" style="bottom:40px;left:14px" width="10" height="10" viewBox="0 0 20 20" fill="none">
+        <path d="M10 2L11.5 8.5L18 10L11.5 11.5L10 18L8.5 11.5L2 10L8.5 8.5Z" fill="#60A5FA" opacity=".5"/>
+      </svg>
+      <svg class="sparkle" style="top:60px;left:2px" width="8" height="8" viewBox="0 0 20 20" fill="none">
+        <path d="M10 2L11.5 8.5L18 10L11.5 11.5L10 18L8.5 11.5L2 10L8.5 8.5Z" fill="#FB7185" opacity=".5"/>
+      </svg>
+    </div>
+
+    <div class="empty-heading anim d2">Selamat Datang di FinPlan! 👋</div>
+    <div class="empty-sub anim d3">Yuk mulai kelola keuangan kamu. Langkah pertama, setup data tahun ini.</div>
+    <button class="empty-primary anim d4" onclick="showToast('Menuju setup tahun 2026...')">🚀 Mulai Setup 2026</button>
+    <div class="empty-small anim d5"><span class="lock">🔒</span> Data kamu 100% tersimpan di perangkat ini</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     SCREEN B — No Monthly Data Yet
+     ════════════════════════════════════ -->
+<div class="screen" id="scr-b">
+  <div class="empty-wrap">
+    <div class="deco deco-2"></div>
+    <div class="deco deco-1"></div>
+
+    <div class="illust anim d1">
+      <div class="clip">
+        <div class="clip-body">
+          <div class="clip-clip"></div>
+          <div class="clip-inner">
+            <div class="clip-line"></div>
+            <div class="clip-line"></div>
+            <div class="clip-line"></div>
+            <div class="clip-line"></div>
+            <div class="clip-line"></div>
+          </div>
+        </div>
+        <div class="clip-pen"></div>
+      </div>
+      <!-- Subtle floating dots -->
+      <svg class="sparkle" style="top:12px;right:24px" width="16" height="16" viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="4" fill="#60A5FA" opacity=".4"/>
+      </svg>
+      <svg class="sparkle" style="bottom:24px;left:18px" width="12" height="12" viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="4" fill="#34D399" opacity=".4"/>
+      </svg>
+    </div>
+
+    <div class="empty-heading anim d2">Belum ada data bulan ini</div>
+    <div class="empty-sub anim d3">Rekap data keuangan kamu dari aplikasi money tracker ke sini.</div>
+    <button class="empty-primary anim d4" onclick="showToast('Menuju input Januari 2026...')">+ Input Data Januari 2026</button>
+    <div class="empty-small anim d5" style="margin-top:14px">
+      <span style="color:var(--fg3)">💡 Tips: Isi data rutin seperti gaji &amp; cicilan setiap awal bulan</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     SCREEN C — Confirmation Dialog
+     ════════════════════════════════════ -->
+<div class="screen" id="scr-c">
+  <!-- Blurred background content -->
+  <div class="bg-content" style="padding-top:100px">
+    <div style="font-size:13px;font-weight:700;color:var(--fg3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:20px">Pengaturan</div>
+    <div class="bg-fake" style="opacity:.5">
+      <div class="bg-fake-title">Tampilan</div>
+      <div class="bg-fake-line"></div>
+      <div class="bg-fake-line"></div>
+    </div>
+    <div class="bg-fake" style="opacity:.5">
+      <div class="bg-fake-title" style="color:var(--red)">Kelola Data</div>
+      <div class="bg-fake-line"></div>
+      <div class="bg-fake-line"></div>
+    </div>
+  </div>
+
+  <!-- Modal Overlay -->
+  <div class="modal-ov open" id="modalConfirm">
+    <div class="sheet">
+      <div class="sheet-handle"><span></span></div>
+      <div class="sheet-body">
+        <div class="sheet-ico">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div class="sheet-title">Hapus Data Tahun 2026?</div>
+        <div class="sheet-desc">Semua data pemasukan, pengeluaran, investasi, dan cicilan tahun 2026 akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.</div>
+
+        <div class="sheet-field">
+          <div class="sheet-field-label">Ketik '2026' untuk konfirmasi</div>
+          <input type="text" class="sheet-input" id="confirmInput" placeholder="2026" autocomplete="off" inputmode="numeric" oninput="checkConfirm()">
+        </div>
+
+        <div class="sheet-actions">
+          <button class="sheet-btn sheet-btn-cancel" onclick="showToast('Dibatalkan')">Batal</button>
+          <button class="sheet-btn sheet-btn-danger" id="deleteBtn" disabled>Hapus Permanen</button>
+        </div>
+      </div>
+      <div class="sheet-safe"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div id="toast" style="position:fixed;top:56px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--fg);color:var(--bg);padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:400;transition:transform .3s ease;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.3);white-space:nowrap"></div>
+
+<!-- ── Bottom Nav ── -->
+<nav class="bnav">
+  <button class="ni act"><span class="ni-icon">🏠</span><span class="ni-lbl">Home</span></button>
+  <button class="ni"><span class="ni-icon">✏️</span><span class="ni-lbl">Input</span></button>
+  <button class="ni"><span class="ni-icon">📅</span><span class="ni-lbl">Bulanan</span></button>
+  <button class="ni"><span class="ni-icon">📊</span><span class="ni-lbl">Tahunan</span></button>
+  <button class="ni"><span class="ni-icon">⚙️</span><span class="ni-lbl">Setting</span></button>
+</nav>
+</div>
+
+<script>
+const screens=[
+  document.getElementById('scr-a'),
+  document.getElementById('scr-b'),
+  document.getElementById('scr-c')
+];
+const swBtns=document.querySelectorAll('.sw-btn');
+
+function showScreen(i){
+  screens.forEach(s=>s.classList.remove('active'));
+  swBtns.forEach(b=>b.classList.remove('act'));
+  screens[i].classList.add('active');
+  swBtns[i].classList.add('act');
+  window.scrollTo(0,0);
+}
+
+/* ── Confirmation logic ── */
+const confirmInput=document.getElementById('confirmInput');
+const deleteBtn=document.getElementById('deleteBtn');
+
+function checkConfirm(){
+  const val=confirmInput.value.trim();
+  const matched=val==='2026';
+  confirmInput.classList.toggle('matched',matched);
+  deleteBtn.disabled=!matched;
+}
+
+deleteBtn.addEventListener('click',()=>{
+  if(!deleteBtn.disabled){
+    deleteBtn.disabled=true;
+    deleteBtn.textContent='Menghapus...';
+    setTimeout(()=>{
+      showToast('Data tahun 2026 berhasil dihapus');
+      confirmInput.value='';
+      confirmInput.classList.remove('matched');
+      deleteBtn.textContent='Hapus Permanen';
+      deleteBtn.disabled=true;
+    },1200);
+  }
+});
+
+/* ── Toast ── */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.transform='translateX(-50%) translateY(0)';
+  setTimeout(()=>{t.style.transform='translateX(-50%) translateY(-80px)'},2800);
+}
+
+/* ── Bottom nav ── */
+document.querySelectorAll('.ni').forEach(n=>{
+  n.addEventListener('click',function(){
+    document.querySelectorAll('.ni').forEach(i=>{i.classList.remove('act')});
+    this.classList.add('act');
+  });
+});
+</script>
+</body>
+</html>

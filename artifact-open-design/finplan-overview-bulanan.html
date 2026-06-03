@@ -1,0 +1,586 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f0f2f5" id="metaTheme">
+<title>FinPlan — Overview Per Bulan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f0f2f5;--surface:#ffffff;--surface-alt:#f6f8fb;
+  --fg:#1a2744;--fg2:#475569;--fg3:#94a3b8;
+  --border:#e2e8f0;--primary:#1a2744;--primary-rgb:26,39,68;
+  --green:#10b981;--green-bg:#ecfdf5;
+  --red:#ef4444;--red-bg:#fef2f2;
+  --blue:#3b82f6;--blue-bg:#eff6ff;
+  --orange:#f97316;--orange-bg:#fff7ed;
+  --amber:#d97706;--amber-bg:#fffbeb;
+  --shadow:0 1px 3px rgba(26,39,68,.06),0 1px 2px rgba(26,39,68,.04);
+  --shadow-sm:0 1px 2px rgba(26,39,68,.05);
+  --r:12px;--r-sm:8px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --ease:.2s ease
+}
+
+body.dark{
+  --bg:#0b0f18;--surface:#151c2c;--surface-alt:#1c2538;
+  --fg:#f1f5f9;--fg2:#94a3b8;--fg3:#4b5e7a;
+  --border:#1e2d44;--primary:#60a5fa;--primary-rgb:96,165,250;
+  --green:#34d399;--green-bg:rgba(16,185,129,.08);
+  --red:#f87171;--red-bg:rgba(239,68,68,.08);
+  --blue:#60a5fa;--blue-bg:rgba(59,130,246,.08);
+  --orange:#fb923c;--orange-bg:rgba(249,115,22,.08);
+  --amber:#fbbf24;--amber-bg:rgba(217,119,6,.1);
+  --shadow:0 1px 3px rgba(0,0,0,.3);--shadow-sm:0 1px 2px rgba(0,0,0,.2)
+}
+
+html{font-family:var(--font);-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--fg)}
+body{min-height:100vh;min-height:100dvh;background:var(--bg);transition:background var(--ease),color var(--ease)}
+
+.app{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);position:relative;transition:background var(--ease)}
+
+/* ── Header ── */
+.hdr{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border);transition:background var(--ease),border-color var(--ease)}
+.hdr-title{font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--fg);text-transform:uppercase;transition:color var(--ease)}
+.hdr-title b{color:var(--primary);transition:color var(--ease)}
+
+.ibtn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:none;background:0 0;color:var(--fg2);border-radius:10px;cursor:pointer;transition:all .15s}
+.ibtn:hover,.ibtn:focus-visible{background:var(--surface);color:var(--fg)}
+.ibtn svg{width:18px;height:18px}
+
+/* ── Content ── */
+.cnt{padding:16px 16px 80px;overflow-y:auto}
+
+/* ── Month Nav ── */
+.mnav{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 0 4px;margin-bottom:14px;position:relative}
+.mnav-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--fg2);cursor:pointer;transition:all .15s;flex-shrink:0}
+.mnav-btn:hover{background:var(--surface-alt);color:var(--fg);border-color:var(--primary)}
+.mnav-btn svg{width:16px;height:16px}
+.mnav-center{display:flex;align-items:center;gap:6px;cursor:pointer;padding:8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);transition:all .15s;position:relative}
+.mnav-center:hover{border-color:var(--primary)}
+.mnav-month{font-size:15px;font-weight:700;color:var(--fg);transition:color var(--ease)}
+.mnav-chevron{width:14px;height:14px;color:var(--fg3);transition:color var(--ease)}
+.mnav-hint{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--fg3);white-space:nowrap;opacity:.7;transition:color var(--ease)}
+
+/* Month picker dropdown */
+.mpick{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 8px 24px rgba(26,39,68,.12);padding:12px;z-index:200;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;width:260px}
+.mpick.open{opacity:1;visibility:visible}
+.mpick-year{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:10px}
+.mpick-year span{font-size:16px;font-weight:700;min-width:50px;text-align:center;color:var(--fg)}
+.mpick-ybtn{width:28px;height:28px;border:1px solid var(--border);border-radius:6px;background:0 0;color:var(--fg2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .15s}
+.mpick-ybtn:hover{background:var(--surface-alt)}
+.mpick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mpick-item{padding:8px 4px;border-radius:8px;text-align:center;font-size:12px;font-weight:600;cursor:pointer;border:1px solid transparent;background:0 0;color:var(--fg2);transition:all .12s;font-family:var(--font)}
+.mpick-item:hover{background:var(--surface-alt);color:var(--fg)}
+.mpick-item.act{background:var(--primary);color:#fff;border-color:var(--primary)}
+body.dark .mpick-item.act{color:#0b0f18}
+
+.mpick-ov{display:none;position:fixed;inset:0;z-index:150}
+.mpick-ov.open{display:block}
+
+/* ── Rangkuman Card ── */
+.rk-card{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:14px;transition:background var(--ease),border-color var(--ease)}
+.rk-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--fg3);margin-bottom:12px;transition:color var(--ease)}
+
+.rk-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.rk-row-left{display:flex;align-items:center;gap:10px}
+.rk-ico{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.rk-ico.g{background:var(--green-bg)}.rk-ico.r{background:var(--red-bg)}
+.rk-ico.b{background:var(--blue-bg)}.rk-ico.o{background:var(--orange-bg)}.rk-ico.a{background:var(--amber-bg)}
+.rk-lbl{font-size:13px;font-weight:500;color:var(--fg2);transition:color var(--ease)}
+.rk-val{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;transition:color var(--ease)}
+.rk-val.vg{color:var(--green)}.rk-val.vr{color:var(--red)}.rk-val.vb{color:var(--blue)}.rk-val.vo{color:var(--orange)}.rk-val.va{color:var(--amber)}
+
+.rk-divider{height:1px;background:var(--border);margin:6px 0;transition:background var(--ease)}
+.rk-row-big{display:flex;align-items:center;justify-content:space-between;padding:10px 0 2px}
+.rk-row-big .rk-val{font-size:20px;font-weight:800}
+
+/* ── Donut Chart ── */
+.donut-card{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:14px;transition:background var(--ease),border-color var(--ease)}
+.donut-wrap{position:relative;display:flex;justify-content:center;padding:8px 0 4px}
+.donut-svg{width:190px;height:190px;transform:rotate(-90deg)}
+.donut-seg{transition:opacity .15s,stroke-width .15s;cursor:pointer}
+.donut-seg:hover{opacity:.85}
+.donut-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.donut-center-val{font-size:13px;font-weight:700;color:var(--fg3);transition:color var(--ease)}
+.donut-center-lbl{font-size:10px;font-weight:600;color:var(--fg3);margin-top:1px;transition:color var(--ease)}
+.donut-center-val.active{font-size:14px;color:var(--fg)}
+.donut-center-lbl.active{color:var(--fg2)}
+
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);transition:border-color var(--ease)}
+.leg-item{display:flex;align-items:center;gap:7px;cursor:pointer;padding:3px 0;transition:opacity .15s}
+.leg-item:hover{opacity:.7}
+.leg-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.leg-info{min-width:0}
+.leg-name{font-size:11px;font-weight:600;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color var(--ease)}
+.leg-val{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg);transition:color var(--ease)}
+
+/* ── Accordion Cards ── */
+.acc{margin-bottom:10px}
+.acc-card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow-sm);border:1px solid var(--border);overflow:hidden;transition:background var(--ease),border-color var(--ease)}
+
+.acc-hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .15s}
+.acc-hdr:hover{background:var(--surface-alt)}
+.acc-left{display:flex;align-items:center;gap:8px}
+.acc-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.acc-name{font-size:13px;font-weight:700;color:var(--fg);transition:color var(--ease)}
+.acc-right{display:flex;align-items:center;gap:8px}
+.acc-total{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;transition:color var(--ease)}
+.acc-chev{width:16px;height:16px;color:var(--fg3);transition:transform .25s,color var(--ease)}
+.acc-hdr:not(.open) .acc-chev{transform:rotate(-90deg)}
+.acc-body{overflow:hidden;max-height:0;transition:max-height .35s ease-out}
+.acc-body.open{max-height:4000px;transition:max-height .5s ease-in}
+
+/* Accordion item row */
+.ai{display:flex;align-items:center;justify-content:space-between;padding:7px 14px 7px 52px;font-size:13px;border-top:1px solid var(--border);transition:border-color var(--ease)}
+.ai-lbl{color:var(--fg2);font-weight:500;flex:1;min-width:0;transition:color var(--ease)}
+.ai-val{font-weight:700;font-variant-numeric:tabular-nums;flex-shrink:0;padding-left:8px;transition:color var(--ease)}
+.ai-total{font-weight:800;color:var(--fg)}
+.ai-total .ai-lbl{color:var(--fg);font-weight:700}
+
+/* Nested category */
+.cat-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 8px 40px;background:var(--surface-alt);border-top:1px solid var(--border);cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .15s}
+.cat-hdr:hover{filter:brightness(.97)}
+.cat-hdr-left{display:flex;align-items:center;gap:5px}
+.cat-chev{width:13px;height:13px;color:var(--fg3);transition:transform .2s}
+.cat-hdr:not(.open) .cat-chev{transform:rotate(-90deg)}
+.cat-name{font-size:12px;font-weight:700;color:var(--fg);transition:color var(--ease)}
+.cat-tot{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg2);transition:color var(--ease)}
+.cat-body{overflow:hidden;max-height:0;transition:max-height .25s ease-out}
+.cat-body.open{max-height:1000px;transition:max-height .35s ease-in}
+
+.sub-row{display:flex;align-items:center;justify-content:space-between;padding:5px 14px 5px 60px;font-size:12px;border-top:1px solid var(--border);transition:border-color var(--ease)}
+.sub-lbl{color:var(--fg2);flex:1;min-width:0;transition:color var(--ease)}
+.sub-val{font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg);flex-shrink:0;padding-left:6px;transition:color var(--ease)}
+
+/* Rekap table in accordion */
+.rek-tbl{padding:0 14px 10px}
+.rek-row{display:flex;justify-content:space-between;padding:6px 0;font-size:12px}
+.rek-row .ai-lbl{font-size:12px}
+.rek-row .ai-val{font-size:12px}
+.rek-row.rek-grand{border-top:1px solid var(--border);margin-top:4px;padding-top:8px}
+.rek-row.rek-grand .ai-lbl{font-weight:700;color:var(--fg)}
+.rek-row.rek-grand .ai-val{font-weight:800;color:var(--red)}
+
+/* Section label */
+.sec-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--fg3);margin:18px 0 10px 4px;transition:color var(--ease)}
+
+/* ── Bottom Nav ── */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:60px;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom,0);z-index:100;transition:background var(--ease),border-color var(--ease)}
+.ni{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 12px;border-radius:10px;cursor:pointer;transition:all .15s;background:none;border:none;font-family:var(--font);-webkit-tap-highlight-color:transparent}
+.ni-icon{font-size:18px;line-height:1}
+.ni-lbl{font-size:10px;font-weight:600;color:var(--fg3);transition:color var(--ease)}
+.ni.act .ni-lbl{color:var(--primary)}
+.ni.act{background:rgba(var(--primary-rgb),.06)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeUp .35s ease both}
+.d1{animation-delay:.04s}.d2{animation-delay:.08s}.d3{animation-delay:.12s}.d4{animation-delay:.16s}.d5{animation-delay:.2s}.d6{animation-delay:.24s}
+
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+::-webkit-scrollbar{width:0;height:0}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="hdr">
+  <div class="hdr-title">OVERVIEW PER <b>BULAN</b></div>
+  <button class="ibtn" id="themeBtn" aria-label="Ganti tema">
+    <svg id="themeIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+</header>
+
+<main class="cnt" id="mainCnt">
+
+<!-- Month Navigator -->
+<section class="mnav anim d1">
+  <button class="mnav-btn" id="prevMonth" aria-label="Bulan sebelumnya">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div class="mnav-center" id="mnavCenter">
+    <span class="mnav-month" id="mnavMonth">Januari 2026</span>
+    <svg class="mnav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+  </div>
+  <button class="mnav-btn" id="nextMonth" aria-label="Bulan berikutnya">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+  </button>
+  <span class="mnav-hint">← Geser untuk ganti bulan →</span>
+  <!-- Month Picker -->
+  <div class="mpick-ov" id="mpickOv"></div>
+  <div class="mpick" id="mpick">
+    <div class="mpick-year">
+      <button class="mpick-ybtn" id="mpickPrev">‹</button>
+      <span id="mpickYear">2026</span>
+      <button class="mpick-ybtn" id="mpickNext">›</button>
+    </div>
+    <div class="mpick-grid" id="mpickGrid"></div>
+  </div>
+</section>
+
+<!-- RANGKUMAN -->
+<section class="rk-card anim d2">
+  <div class="rk-title">Rangkuman</div>
+  <div class="rk-row">
+    <div class="rk-row-left"><div class="rk-ico g">💰</div><span class="rk-lbl">Pendapatan</span></div>
+    <span class="rk-val vg">Rp 21.000.000</span>
+  </div>
+  <div class="rk-row">
+    <div class="rk-row-left"><div class="rk-ico r">💸</div><span class="rk-lbl">Pengeluaran</span></div>
+    <span class="rk-val vr">Rp 13.414.200</span>
+  </div>
+  <div class="rk-row">
+    <div class="rk-row-left"><div class="rk-ico b">📈</div><span class="rk-lbl">Investasi</span></div>
+    <span class="rk-val vb">Rp 7.050.000</span>
+  </div>
+  <div class="rk-row">
+    <div class="rk-row-left"><div class="rk-ico o">🏦</div><span class="rk-lbl">Cicilan</span></div>
+    <span class="rk-val vo">Rp 1.200.000</span>
+  </div>
+  <div class="rk-divider"></div>
+  <div class="rk-row-big">
+    <div class="rk-row-left"><div class="rk-ico a">💵</div><span class="rk-lbl" style="font-weight:700;color:var(--fg)">Dana Tersisa</span></div>
+    <span class="rk-val va">Rp 535.800</span>
+  </div>
+</section>
+
+<!-- Donut Chart -->
+<section class="donut-card anim d3">
+  <div class="rk-title">Proporsi Pengeluaran</div>
+  <div class="donut-wrap" id="donutWrap">
+    <svg class="donut-svg" id="donutSvg" viewBox="0 0 200 200"></svg>
+    <div class="donut-center">
+      <div class="donut-center-val" id="dcVal">12.214.200</div>
+      <div class="donut-center-lbl" id="dcLbl">Total</div>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<!-- ARUS KAS -->
+<div class="sec-lbl anim d4">Arus Kas</div>
+
+<!-- Pemasukan (expanded) -->
+<div class="acc anim d4">
+  <div class="acc-card">
+    <div class="acc-hdr open" onclick="toggleAcc(this)">
+      <div class="acc-left"><div class="acc-ico" style="background:var(--green-bg)">💰</div><span class="acc-name">Pemasukan</span></div>
+      <div class="acc-right"><span class="acc-total" style="color:var(--green)">Rp 21.000.000</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+    </div>
+    <div class="acc-body open">
+      <div class="ai"><span class="ai-lbl">Gaji Aduy</span><span class="ai-val" style="color:var(--green)">Rp 16.000.000</span></div>
+      <div class="ai"><span class="ai-lbl">Gaji Nuyuy</span><span class="ai-val" style="color:var(--green)">Rp 5.000.000</span></div>
+      <div class="ai ai-total" style="background:var(--green-bg);border-radius:0 0 var(--r) var(--r)">
+        <span class="ai-lbl">Total Pemasukan</span><span class="ai-val" style="color:var(--green)">Rp 21.000.000</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pengeluaran (collapsed) -->
+<div class="acc anim d5">
+  <div class="acc-card">
+    <div class="acc-hdr" onclick="toggleAcc(this)">
+      <div class="acc-left"><div class="acc-ico" style="background:var(--red-bg)">💸</div><span class="acc-name">Pengeluaran</span></div>
+      <div class="acc-right"><span class="acc-total" style="color:var(--red)">Rp 13.414.200</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+    </div>
+    <div class="acc-body" id="pengeluaranBody"></div>
+  </div>
+</div>
+
+<!-- Rekapitulasi Pengeluaran (collapsed) -->
+<div class="acc anim d5">
+  <div class="acc-card">
+    <div class="acc-hdr" onclick="toggleAcc(this)">
+      <div class="acc-left"><div class="acc-ico" style="background:var(--red-bg)">📋</div><span class="acc-name">Rekapitulasi Pengeluaran</span></div>
+      <div class="acc-right"><span class="acc-total" style="color:var(--red)">Rp 12.214.200</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+    </div>
+    <div class="acc-body" id="rekapBody"></div>
+  </div>
+</div>
+
+<!-- Investasi (collapsed) -->
+<div class="acc anim d6">
+  <div class="acc-card">
+    <div class="acc-hdr" onclick="toggleAcc(this)">
+      <div class="acc-left"><div class="acc-ico" style="background:var(--blue-bg)">📈</div><span class="acc-name">Investasi</span></div>
+      <div class="acc-right"><span class="acc-total" style="color:var(--blue)">Rp 7.050.000</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+    </div>
+    <div class="acc-body" id="investasiBody"></div>
+  </div>
+</div>
+
+<!-- Cicilan (collapsed) -->
+<div class="acc anim d6">
+  <div class="acc-card">
+    <div class="acc-hdr" onclick="toggleAcc(this)">
+      <div class="acc-left"><div class="acc-ico" style="background:var(--orange-bg)">🏦</div><span class="acc-name">Cicilan</span></div>
+      <div class="acc-right"><span class="acc-total" style="color:var(--orange)">Rp 1.200.000</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+    </div>
+    <div class="acc-body">
+      <div class="ai"><span class="ai-lbl">Rumah</span><span class="ai-val" style="color:var(--orange)">Rp 1.200.000</span></div>
+      <div class="ai ai-total" style="background:var(--orange-bg);border-radius:0 0 var(--r) var(--r)">
+        <span class="ai-lbl">Total Cicilan</span><span class="ai-val" style="color:var(--orange)">Rp 1.200.000</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- Bottom Nav -->
+<nav class="bnav">
+  <button class="ni"><span class="ni-icon">🏠</span><span class="ni-lbl">Home</span></button>
+  <button class="ni"><span class="ni-icon">✏️</span><span class="ni-lbl">Input</span></button>
+  <button class="ni act" aria-current="page"><span class="ni-icon">📅</span><span class="ni-lbl">Bulanan</span></button>
+  <button class="ni"><span class="ni-icon">📊</span><span class="ni-lbl">Tahunan</span></button>
+  <button class="ni"><span class="ni-icon">⚙️</span><span class="ni-lbl">Setting</span></button>
+</nav>
+</div>
+
+<script>
+/* ── Data ── */
+const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+const EXPENSE_CATS=[
+  {name:'Tempat Tinggal',val:771000,color:'#3b82f6',items:[
+    {l:'Perawatan dan Kebersihan',v:50000},{l:'Asuransi Tempat Tinggal',v:0},
+    {l:'Listrik, Air, & Gas',v:246000},{l:'TV Kabel, Internet, & Telepon',v:475000},
+    {l:'Asisten Rumah Tangga',v:0},{l:'Peralatan & Perlengkapan RT',v:0}
+  ]},
+  {name:'Transportasi',val:1167000,color:'#f97316',items:[
+    {l:'Perawatan dan Perbaikan',v:167000},{l:'Bensin',v:200000},
+    {l:'e-Money & Parkir',v:0},{l:'Transportasi Online & Umum',v:800000},{l:'Asuransi Kendaraan',v:0}
+  ]},
+  {name:'Makanan',val:4000000,color:'#ef4444',items:[
+    {l:'Belanja / Biaya Makan di Rumah',v:4000000},{l:'Biaya Makan di Luar',v:0}
+  ]},
+  {name:'Pakaian',val:200000,color:'#8b5cf6',items:[
+    {l:'Pakaian & Sepatu',v:200000}
+  ]},
+  {name:'Dana Sosial',val:2200000,color:'#10b981',items:[
+    {l:'Zakat & Infaq',v:1200000},{l:'Sumbangan',v:500000},{l:'Hadiah & Kado',v:500000}
+  ]},
+  {name:'Kesehatan & Perawatan Diri',val:2931500,color:'#ec4899',items:[
+    {l:'Obat & Vitamin',v:350000},{l:'Biaya Dokter',v:150000},
+    {l:'Asuransi Kesehatan',v:350000},{l:'Perawatan Gigi & Mata',v:100000},
+    {l:'Perawatan Diri & Salon',v:981500},{l:'Produk Kecantikan',v:1000000}
+  ]},
+  {name:'Pendidikan',val:300000,color:'#6366f1',items:[
+    {l:'Buku & Alat Tulis',v:200000},{l:'Kursus / Pelatihan',v:100000}
+  ]},
+  {name:'Hiburan & Lainnya',val:644700,color:'#14b8a6',items:[
+    {l:'Langganan & Streaming',v:250000},{l:'Jalan-jalan',v:300000},{l:'Biaya Tak Terduga',v:94700}
+  ]}
+];
+
+const INVESTASI_ITEMS=[
+  {l:'Dana Darurat',v:1600000},{l:'Zakat mal',v:400000},
+  {l:'Tab. goals jk pendek',v:2000000},{l:'Tab. goals jk panjang',v:1500000},
+  {l:'Anak',v:1200000},{l:'Qurban',v:350000}
+];
+
+const TOTAL_NON_CICILAN=12214200;
+
+/* ── Donut Chart ── */
+const R=70,C=100,STROKE=26;
+const CIRC=2*Math.PI*R;
+const svg=document.getElementById('donutSvg');
+const legendEl=document.getElementById('legend');
+const dcVal=document.getElementById('dcVal');
+const dcLbl=document.getElementById('dcLbl');
+
+let offset=0;
+EXPENSE_CATS.forEach((cat,i)=>{
+  const pct=cat.val/TOTAL_NON_CICILAN;
+  const dash=pct*CIRC;
+  const gap=CIRC-dash;
+  const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  circle.setAttribute('cx',C);circle.setAttribute('cy',C);circle.setAttribute('r',R);
+  circle.setAttribute('fill','none');
+  circle.setAttribute('stroke',cat.color);
+  circle.setAttribute('stroke-width',STROKE);
+  circle.setAttribute('stroke-dasharray',`${dash.toFixed(2)} ${gap.toFixed(2)}`);
+  circle.setAttribute('stroke-dashoffset',(-offset).toFixed(2));
+  circle.classList.add('donut-seg');
+  circle.dataset.idx=i;
+  circle.addEventListener('mouseenter',()=>showSeg(i));
+  circle.addEventListener('mouseleave',()=>hideSeg());
+  circle.addEventListener('touchstart',()=>showSeg(i),{passive:true});
+  circle.addEventListener('touchend',()=>setTimeout(hideSeg,1200));
+  svg.appendChild(circle);
+  offset+=dash;
+
+  // Legend
+  const item=document.createElement('div');
+  item.className='leg-item';
+  item.innerHTML=`<div class="leg-dot" style="background:${cat.color}"></div><div class="leg-info"><div class="leg-name">${cat.name}</div><div class="leg-val">Rp ${cat.val.toLocaleString('id-ID')}</div></div>`;
+  item.addEventListener('mouseenter',()=>showSeg(i));
+  item.addEventListener('mouseleave',()=>hideSeg());
+  legendEl.appendChild(item);
+});
+
+function fmtRp(v){return'Rp '+v.toLocaleString('id-ID')}
+
+function showSeg(i){
+  const cat=EXPENSE_CATS[i];
+  dcVal.textContent=fmtRp(cat.val);
+  dcVal.classList.add('active');
+  dcLbl.textContent=cat.name;
+  dcLbl.classList.add('active');
+  svg.querySelectorAll('.donut-seg').forEach((c,j)=>{
+    c.style.opacity=j===i?'1':'.3';
+    c.style.strokeWidth=j===i?String(STROKE+6):String(STROKE);
+  });
+}
+function hideSeg(){
+  dcVal.textContent='12.214.200';
+  dcVal.classList.remove('active');
+  dcLbl.textContent='Total';
+  dcLbl.classList.remove('active');
+  svg.querySelectorAll('.donut-seg').forEach(c=>{
+    c.style.opacity='1';c.style.strokeWidth=String(STROKE);
+  });
+}
+
+/* ── Pengeluaran Accordion Body ── */
+(function(){
+  const body=document.getElementById('pengeluaranBody');
+  let html='';
+  EXPENSE_CATS.forEach((cat,ci)=>{
+    html+=`<div class="cat-hdr${ci===0?' open':''}" onclick="toggleCat(this)">
+      <div class="cat-hdr-left"><svg class="cat-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span class="cat-name">${cat.name}</span></div>
+      <span class="cat-tot">${fmtRp(cat.val)}</span>
+    </div>
+    <div class="cat-body${ci===0?' open':''}">`;
+    cat.items.forEach(it=>{
+      html+=`<div class="sub-row"><span class="sub-lbl">${it.l}</span><span class="sub-val">${fmtRp(it.v)}</span></div>`;
+    });
+    html+=`</div>`;
+  });
+  html+=`<div class="ai ai-total" style="background:var(--red-bg);border-radius:0 0 var(--r) var(--r)"><span class="ai-lbl">Total Pengeluaran</span><span class="ai-val" style="color:var(--red)">${fmtRp(13414200)}</span></div>`;
+  body.innerHTML=html;
+})();
+
+/* ── Rekapitulasi Body ── */
+(function(){
+  const body=document.getElementById('rekapBody');
+  let html='<div class="rek-tbl" style="padding-top:6px">';
+  EXPENSE_CATS.forEach(cat=>{
+    html+=`<div class="rek-row"><span class="ai-lbl">${cat.name}</span><span class="ai-val">${fmtRp(cat.val)}</span></div>`;
+  });
+  html+=`<div class="rek-row rek-grand"><span class="ai-lbl">Total Pengeluaran Non Cicilan</span><span class="ai-val" style="color:var(--red)">${fmtRp(TOTAL_NON_CICILAN)}</span></div></div>`;
+  body.innerHTML=html;
+})();
+
+/* ── Investasi Body ── */
+(function(){
+  const body=document.getElementById('investasiBody');
+  let html='';
+  INVESTASI_ITEMS.forEach(it=>{
+    html+=`<div class="ai"><span class="ai-lbl">${it.l}</span><span class="ai-val" style="color:var(--blue)">${fmtRp(it.v)}</span></div>`;
+  });
+  html+=`<div class="ai ai-total" style="background:var(--blue-bg);border-radius:0 0 var(--r) var(--r)"><span class="ai-lbl">Total Investasi</span><span class="ai-val" style="color:var(--blue)">${fmtRp(7050000)}</span></div>`;
+  body.innerHTML=html;
+})();
+
+/* ── Accordion Toggle ── */
+function toggleAcc(hdr){
+  hdr.classList.toggle('open');
+  hdr.nextElementSibling.classList.toggle('open');
+}
+function toggleCat(hdr){
+  hdr.classList.toggle('open');
+  hdr.nextElementSibling.classList.toggle('open');
+}
+
+/* ── Month Navigator ── */
+let curMonth=0,curYear=2026;
+const mnavMonth=document.getElementById('mnavMonth');
+const mpick=document.getElementById('mpick');
+const mpickOv=document.getElementById('mpickOv');
+const mpickYear=document.getElementById('mpickYear');
+const mpickGrid=document.getElementById('mpickGrid');
+
+function updMonth(){
+  mnavMonth.textContent=MONTHS[curMonth]+' '+curYear;
+}
+
+document.getElementById('prevMonth').addEventListener('click',()=>{
+  curMonth--;if(curMonth<0){curMonth=11;curYear--}updMonth();
+});
+document.getElementById('nextMonth').addEventListener('click',()=>{
+  curMonth++;if(curMonth>11){curMonth=0;curYear++}updMonth();
+});
+
+document.getElementById('mnavCenter').addEventListener('click',()=>{
+  mpickYear.textContent=curYear;
+  buildMonthGrid();
+  mpick.classList.add('open');mpickOv.classList.add('open');
+});
+mpickOv.addEventListener('click',()=>{
+  mpick.classList.remove('open');mpickOv.classList.remove('open');
+});
+document.getElementById('mpickPrev').addEventListener('click',()=>{
+  const y=parseInt(mpickYear.textContent)-1;mpickYear.textContent=y;buildMonthGrid();
+});
+document.getElementById('mpickNext').addEventListener('click',()=>{
+  const y=parseInt(mpickYear.textContent)+1;mpickYear.textContent=y;buildMonthGrid();
+});
+
+function buildMonthGrid(){
+  const yr=parseInt(mpickYear.textContent);
+  mpickGrid.innerHTML=MONTHS.map((m,i)=>{
+    const isAct=i===curMonth&&yr===curYear;
+    return`<button class="mpick-item${isAct?' act':''}" data-m="${i}">${m.substring(0,3)}</button>`;
+  }).join('');
+  mpickGrid.querySelectorAll('.mpick-item').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      curMonth=parseInt(btn.dataset.m);curYear=parseInt(mpickYear.textContent);
+      updMonth();mpick.classList.remove('open');mpickOv.classList.remove('open');
+    });
+  });
+}
+
+/* Swipe */
+let touchStartX=0;
+const mainCnt=document.getElementById('mainCnt');
+mainCnt.addEventListener('touchstart',e=>{touchStartX=e.touches[0].clientX},{passive:true});
+mainCnt.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchStartX;
+  if(Math.abs(dx)>60){
+    if(dx>0){curMonth--;if(curMonth<0){curMonth=11;curYear--}}
+    else{curMonth++;if(curMonth>11){curMonth=0;curYear++}}
+    updMonth();
+  }
+},{passive:true});
+
+/* ── Bottom Nav ── */
+document.querySelectorAll('.ni').forEach(n=>{
+  n.addEventListener('click',function(){
+    document.querySelectorAll('.ni').forEach(i=>{i.classList.remove('act');i.removeAttribute('aria-current')});
+    this.classList.add('act');this.setAttribute('aria-current','page');
+  });
+});
+
+/* ── Theme ── */
+const sunP='<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+const moonP='<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+function setDark(on){
+  document.body.classList.toggle('dark',on);
+  document.getElementById('themeIco').innerHTML=on?sunP:moonP;
+  document.getElementById('metaTheme').content=on?'#0b0f18':'#f0f2f5';
+  localStorage.setItem('fp-dark',on?'1':'0');
+}
+document.getElementById('themeBtn').addEventListener('click',()=>setDark(!document.body.classList.contains('dark')));
+if(localStorage.getItem('fp-dark')==='1'||(!localStorage.getItem('fp-dark')&&window.matchMedia('(prefers-color-scheme:dark)').matches)){setDark(true)}
+</script>
+</body>
+</html>

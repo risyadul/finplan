@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "FinPlan — Home Screen",
+  "entry": "finplan-home.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-06-03T07:02:34.612Z",
+  "updatedAt": "2026-06-03T07:02:34.620Z",
+  "designSystemId": "modern",
+  "metadata": {
+    "identifier": "finplan-home",
+    "artifactType": "text/html",
+    "inferred": false
+  }
+}

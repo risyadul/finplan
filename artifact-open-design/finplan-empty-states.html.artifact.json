@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "FinPlan — Empty States",
+  "entry": "finplan-empty-states.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-06-03T09:01:53.500Z",
+  "updatedAt": "2026-06-03T09:01:53.504Z",
+  "designSystemId": "modern",
+  "metadata": {
+    "identifier": "finplan-empty-states",
+    "artifactType": "text/html",
+    "inferred": false
+  }
+}

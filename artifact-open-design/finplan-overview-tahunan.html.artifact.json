@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "FinPlan — Overview Satu Tahun",
+  "entry": "finplan-overview-tahunan.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-06-03T08:05:36.844Z",
+  "updatedAt": "2026-06-03T08:05:36.849Z",
+  "designSystemId": "modern",
+  "metadata": {
+    "identifier": "finplan-overview-tahunan",
+    "artifactType": "text/html",
+    "inferred": false
+  }
+}

@@ -1,0 +1,475 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f0f2f5" id="metaTheme">
+<title>FinPlan — Pengaturan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f0f2f5;--surface:#ffffff;--surface-alt:#f6f8fb;
+  --fg:#1a2744;--fg2:#475569;--fg3:#94a3b8;
+  --border:#e2e8f0;--primary:#1a2744;--primary-rgb:26,39,68;
+  --green:#10b981;--green-bg:#ecfdf5;
+  --red:#ef4444;--red-bg:#fef2f2;
+  --blue:#3b82f6;--blue-bg:#eff6ff;
+  --orange:#f97316;--orange-bg:#fff7ed;
+  --shadow:0 1px 3px rgba(26,39,68,.06),0 1px 2px rgba(26,39,68,.04);
+  --shadow-sm:0 1px 2px rgba(26,39,68,.05);
+  --r:12px;--r-sm:8px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --ease:.2s ease;
+  --seg-bg:#e2e8f0;--seg-active:#ffffff;--seg-text:#475569;--seg-active-text:#1a2744
+}
+
+body.dark{
+  --bg:#0b0f18;--surface:#151c2c;--surface-alt:#1c2538;
+  --fg:#f1f5f9;--fg2:#94a3b8;--fg3:#4b5e7a;
+  --border:#1e2d44;--primary:#60a5fa;--primary-rgb:96,165,250;
+  --green:#34d399;--green-bg:rgba(16,185,129,.08);
+  --red:#f87171;--red-bg:rgba(239,68,68,.08);
+  --blue:#60a5fa;--blue-bg:rgba(59,130,246,.08);
+  --orange:#fb923c;--orange-bg:rgba(249,115,22,.08);
+  --shadow:0 1px 3px rgba(0,0,0,.3);--shadow-sm:0 1px 2px rgba(0,0,0,.2);
+  --seg-bg:#1e2d44;--seg-active:#2a3a54;--seg-text:#94a3b8;--seg-active-text:#f1f5f9
+}
+
+html{font-family:var(--font);-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--fg)}
+body{min-height:100vh;min-height:100dvh;background:var(--bg);transition:background var(--ease),color var(--ease)}
+
+.app{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);position:relative;transition:background var(--ease)}
+
+/* ── Header ── */
+.hdr{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border);transition:background var(--ease),border-color var(--ease)}
+.back-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:none;background:0 0;color:var(--fg);border-radius:10px;cursor:pointer;transition:all .15s;flex-shrink:0}
+.back-btn:hover{background:var(--surface)}
+.back-btn svg{width:20px;height:20px}
+.hdr-title{font-size:18px;font-weight:700;color:var(--fg);flex:1;transition:color var(--ease)}
+
+/* ── Content ── */
+.cnt{padding:20px 16px 80px}
+
+/* ── Section ── */
+.sec{margin-bottom:24px}
+.sec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--fg3);padding:0 4px 8px;transition:color var(--ease)}
+.sec-card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow-sm);border:1px solid var(--border);overflow:hidden;transition:background var(--ease),border-color var(--ease)}
+
+/* ── Setting Row ── */
+.srow{display:flex;align-items:center;padding:13px 14px;gap:12px;cursor:pointer;transition:background .12s;min-height:52px;-webkit-tap-highlight-color:transparent}
+.srow:hover{background:var(--surface-alt)}
+.srow:active{background:var(--surface-alt);filter:brightness(.98)}
+.srow+.srow{border-top:1px solid var(--border);transition:border-color var(--ease)}
+
+.srow-ico{width:34px;height:34px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.srow-ico.i-blue{background:var(--blue-bg)}
+.srow-ico.i-green{background:var(--green-bg)}
+.srow-ico.i-red{background:var(--red-bg)}
+.srow-ico.i-orange{background:var(--orange-bg)}
+.srow-ico.i-gray{background:var(--surface-alt)}
+.srow-ico svg{width:18px;height:18px}
+
+.srow-body{flex:1;min-width:0}
+.srow-title{font-size:14px;font-weight:600;color:var(--fg);line-height:1.3;transition:color var(--ease)}
+.srow-desc{font-size:11px;font-weight:500;color:var(--fg3);margin-top:2px;line-height:1.4;transition:color var(--ease)}
+.srow-title.t-red{color:var(--red)}
+
+.srow-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.srow-chev{width:16px;height:16px;color:var(--fg3);transition:color var(--ease)}
+
+/* ── Segmented Control ── */
+.seg-wrap{padding:14px}
+.seg{display:flex;background:var(--seg-bg);border-radius:var(--r-sm);padding:3px;gap:2px;transition:background var(--ease)}
+.seg-opt{
+  flex:1;padding:9px 8px;border:none;border-radius:6px;
+  font-size:12px;font-weight:600;font-family:var(--font);
+  color:var(--seg-text);background:transparent;
+  cursor:pointer;transition:all .2s;text-align:center;
+  display:flex;align-items:center;justify-content:center;gap:4px
+}
+.seg-opt.act{
+  background:var(--seg-active);color:var(--seg-active-text);
+  box-shadow:0 1px 3px rgba(0,0,0,.08)
+}
+body.dark .seg-opt.act{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.seg-opt:hover:not(.act){opacity:.8}
+
+/* ── Privacy Card ── */
+.priv-card{background:var(--green-bg);border:1px solid rgba(16,185,129,.15);border-radius:var(--r);padding:14px 16px;display:flex;gap:10px;transition:background var(--ease),border-color var(--ease)}
+.priv-ico{font-size:22px;flex-shrink:0;line-height:1.2}
+.priv-body{flex:1}
+.priv-title{font-size:13px;font-weight:700;color:var(--fg);margin-bottom:3px;transition:color var(--ease)}
+.priv-text{font-size:11px;font-weight:500;color:var(--fg2);line-height:1.55;transition:color var(--ease)}
+
+/* ── About ── */
+.about-card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow-sm);border:1px solid var(--border);padding:18px 16px;text-align:center;transition:background var(--ease),border-color var(--ease)}
+.about-logo{font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--fg);margin-bottom:2px;transition:color var(--ease)}
+.about-logo b{color:var(--primary);transition:color var(--ease)}
+.about-ver{font-size:12px;font-weight:600;color:var(--fg3);margin-bottom:8px;transition:color var(--ease)}
+.about-desc{font-size:12px;font-weight:500;color:var(--fg2);line-height:1.5;transition:color var(--ease)}
+
+/* ── Modal / Confirmation ── */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;padding:24px}
+.modal-ov.open{display:flex}
+body.dark .modal-ov{background:rgba(0,0,0,.6)}
+
+.modal{background:var(--surface);border-radius:16px;width:100%;max-width:320px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.15);animation:modalIn .25s ease}
+body.dark .modal{box-shadow:0 12px 40px rgba(0,0,0,.4)}
+
+@keyframes modalIn{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+
+.modal-hdr{padding:20px 20px 4px;text-align:center}
+.modal-ico{font-size:36px;margin-bottom:8px}
+.modal-title{font-size:17px;font-weight:700;color:var(--fg);transition:color var(--ease)}
+.modal-body{padding:8px 20px 20px;text-align:center;font-size:13px;color:var(--fg2);line-height:1.5;transition:color var(--ease)}
+.modal-actions{display:flex;border-top:1px solid var(--border);transition:border-color var(--ease)}
+.modal-btn{
+  flex:1;padding:14px 8px;border:none;background:0 0;
+  font-size:14px;font-weight:600;font-family:var(--font);
+  cursor:pointer;transition:background .12s;color:var(--fg)
+}
+.modal-btn:first-child{border-right:1px solid var(--border)}
+.modal-btn:hover{background:var(--surface-alt)}
+.modal-btn.m-cancel{color:var(--fg2)}
+.modal-btn.m-danger{color:var(--red);font-weight:700}
+.modal-btn.m-confirm{color:var(--blue);font-weight:700}
+
+/* Year picker in modal */
+.modal-year-sel{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 4px}
+.modal-yr-btn{width:32px;height:32px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--fg2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .12s}
+.modal-yr-btn:hover{background:var(--surface-alt)}
+.modal-yr-val{font-size:20px;font-weight:800;color:var(--fg);min-width:60px;text-align:center;transition:color var(--ease)}
+
+/* ── Toast ── */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--fg);color:var(--bg);padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:300;transition:transform .3s ease;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.2);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+body.dark .toast{background:#f1f5f9;color:#0b0f18}
+
+/* ── Bottom Nav ── */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:60px;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom,0);z-index:100;transition:background var(--ease),border-color var(--ease)}
+.ni{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 12px;border-radius:10px;cursor:pointer;transition:all .15s;background:none;border:none;font-family:var(--font);-webkit-tap-highlight-color:transparent}
+.ni-icon{font-size:18px;line-height:1}
+.ni-lbl{font-size:10px;font-weight:600;color:var(--fg3);transition:color var(--ease)}
+.ni.act .ni-lbl{color:var(--primary)}
+.ni.act{background:rgba(var(--primary-rgb),.06)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeUp .35s ease both}
+.d1{animation-delay:.03s}.d2{animation-delay:.06s}.d3{animation-delay:.09s}.d4{animation-delay:.12s}.d5{animation-delay:.15s}.d6{animation-delay:.18s}
+
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+::-webkit-scrollbar{width:0;height:0}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- Modal: Hapus Data Tahun -->
+<div class="modal-ov" id="modalHapus">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-ico">📅</div>
+      <div class="modal-title">Hapus Data Tahun</div>
+    </div>
+    <div class="modal-body">
+      Semua data keuangan untuk tahun ini akan dihapus secara permanen. Tindakan ini tidak bisa dibatalkan.
+      <div class="modal-year-sel">
+        <button class="modal-yr-btn" id="mYearDown">−</button>
+        <span class="modal-yr-val" id="mYearVal">2026</span>
+        <button class="modal-yr-btn" id="mYearUp">+</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn m-cancel" onclick="closeModal('modalHapus')">Batal</button>
+      <button class="modal-btn m-danger" onclick="confirmHapusTahun()">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Reset Aplikasi -->
+<div class="modal-ov" id="modalReset">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-ico">⚠️</div>
+      <div class="modal-title">Reset Aplikasi</div>
+    </div>
+    <div class="modal-body">
+      Semua data akan dihapus dan aplikasi akan kembali ke keadaan awal. Tindakan ini tidak bisa dibatalkan.
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn m-cancel" onclick="closeModal('modalReset')">Batal</button>
+      <button class="modal-btn m-danger" id="resetBtn" onclick="confirmReset()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Export success -->
+<div class="modal-ov" id="modalExport">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-ico">✅</div>
+      <div class="modal-title" id="exportTitle">Export Berhasil</div>
+    </div>
+    <div class="modal-body" id="exportBody">
+      Data berhasil diexport sebagai file JSON.
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn m-confirm" onclick="closeModal('modalExport')">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+<header class="hdr">
+  <button class="back-btn" aria-label="Kembali">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div class="hdr-title">Pengaturan</div>
+</header>
+
+<main class="cnt">
+
+<!-- Tampilan -->
+<section class="sec anim d1">
+  <div class="sec-label">Tampilan</div>
+  <div class="sec-card">
+    <div class="seg-wrap">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <span style="font-size:14px;font-weight:600;color:var(--fg);transition:color var(--ease)">Tema</span>
+      </div>
+      <div class="seg" id="themeSeg">
+        <button class="seg-opt act" data-val="light" onclick="setTheme('light')">☀️ Terang</button>
+        <button class="seg-opt" data-val="dark" onclick="setTheme('dark')">🌙 Gelap</button>
+        <button class="seg-opt" data-val="system" onclick="setTheme('system')">🔄 Sistem</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Data & Backup -->
+<section class="sec anim d2">
+  <div class="sec-label">Data & Backup</div>
+  <div class="sec-card">
+    <!-- Export JSON -->
+    <div class="srow" onclick="doExportJSON()">
+      <div class="srow-ico i-blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </div>
+      <div class="srow-body">
+        <div class="srow-title">Export Data (JSON)</div>
+        <div class="srow-desc">Backup seluruh data ke file JSON</div>
+      </div>
+      <div class="srow-right">
+        <svg class="srow-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+    <!-- Import JSON -->
+    <div class="srow" onclick="doImportJSON()">
+      <div class="srow-ico i-green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div class="srow-body">
+        <div class="srow-title">Import Data (JSON)</div>
+        <div class="srow-desc">Restore data dari file backup</div>
+      </div>
+      <div class="srow-right">
+        <svg class="srow-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+    <!-- Export Excel -->
+    <div class="srow" onclick="doExportExcel()">
+      <div class="srow-ico i-orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </div>
+      <div class="srow-body">
+        <div class="srow-title">Export ke Excel</div>
+        <div class="srow-desc">Download overview tahun sebagai .xlsx</div>
+      </div>
+      <div class="srow-right">
+        <svg class="srow-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Kelola Data -->
+<section class="sec anim d3">
+  <div class="sec-label">Kelola Data</div>
+  <div class="sec-card">
+    <!-- Hapus Data Tahun -->
+    <div class="srow" onclick="openModal('modalHapus')">
+      <div class="srow-ico i-red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="8" y2="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="10" y1="14" x2="10" y2="18"/><line x1="14" y1="14" x2="14" y2="18"/></svg>
+      </div>
+      <div class="srow-body">
+        <div class="srow-title t-red">Hapus Data Tahun</div>
+        <div class="srow-desc">Hapus semua data satu tahun tertentu</div>
+      </div>
+      <div class="srow-right">
+        <svg class="srow-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+    <!-- Reset Aplikasi -->
+    <div class="srow" onclick="openModal('modalReset')">
+      <div class="srow-ico i-red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="srow-body">
+        <div class="srow-title t-red">Reset Aplikasi</div>
+        <div class="srow-desc">Hapus semua data dan mulai dari awal</div>
+      </div>
+      <div class="srow-right">
+        <svg class="srow-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Tentang -->
+<section class="sec anim d4">
+  <div class="sec-label">Tentang</div>
+  <div class="about-card">
+    <div class="about-logo">Fin<b>Plan</b></div>
+    <div class="about-ver">v1.0.0</div>
+    <div class="about-desc">Berdasarkan Template Financial Management ala Rumah Ramai</div>
+  </div>
+</section>
+
+<!-- Privacy -->
+<section class="sec anim d5">
+  <div class="priv-card">
+    <div class="priv-ico">🔒</div>
+    <div class="priv-body">
+      <div class="priv-title">Privasi Terjamin</div>
+      <div class="priv-text">Semua data tersimpan di perangkat kamu. Tidak ada data yang dikirim ke server.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Bottom Nav -->
+<nav class="bnav">
+  <button class="ni"><span class="ni-icon">🏠</span><span class="ni-lbl">Home</span></button>
+  <button class="ni"><span class="ni-icon">✏️</span><span class="ni-lbl">Input</span></button>
+  <button class="ni"><span class="ni-icon">📅</span><span class="ni-lbl">Bulanan</span></button>
+  <button class="ni"><span class="ni-icon">📊</span><span class="ni-lbl">Tahunan</span></button>
+  <button class="ni act" aria-current="page"><span class="ni-icon">⚙️</span><span class="ni-lbl">Setting</span></button>
+</nav>
+</div>
+
+<script>
+/* ── Theme ── */
+const metaTheme=document.getElementById('metaTheme');
+const html=document.documentElement;
+
+function getSystemDark(){return window.matchMedia('(prefers-color-scheme:dark)').matches}
+
+function applyTheme(mode){
+  const isDark=mode==='dark'||(mode==='system'&&getSystemDark());
+  document.body.classList.toggle('dark',isDark);
+  metaTheme.content=isDark?'#0b0f18':'#f0f2f5';
+  /* Update seg buttons */
+  document.querySelectorAll('#themeSeg .seg-opt').forEach(btn=>{
+    btn.classList.toggle('act',btn.dataset.val===mode);
+  });
+}
+
+function setTheme(mode){
+  localStorage.setItem('fp-theme',mode);
+  applyTheme(mode);
+}
+
+/* Init theme */
+const savedTheme=localStorage.getItem('fp-theme')||'system';
+applyTheme(savedTheme);
+
+/* Listen for system changes */
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{
+  if(localStorage.getItem('fp-theme')==='system')applyTheme('system');
+});
+
+/* ── Modal ── */
+let modalHapusYear=2026;
+
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+/* Close on overlay click */
+document.querySelectorAll('.modal-ov').forEach(ov=>{
+  ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('open')});
+});
+
+/* Year stepper in modal */
+document.getElementById('mYearDown').addEventListener('click',()=>{
+  modalHapusYear=Math.max(2020,modalHapusYear-1);
+  document.getElementById('mYearVal').textContent=modalHapusYear;
+});
+document.getElementById('mYearUp').addEventListener('click',()=>{
+  modalHapusYear=Math.min(2040,modalHapusYear+1);
+  document.getElementById('mYearVal').textContent=modalHapusYear;
+});
+
+/* ── Actions ── */
+function doExportJSON(){
+  document.getElementById('exportTitle').textContent='Export Berhasil';
+  document.getElementById('exportBody').textContent='Data berhasil diexport sebagai file JSON. File tersimpan di folder Downloads perangkat kamu.';
+  openModal('modalExport');
+}
+
+function doImportJSON(){
+  document.getElementById('exportTitle').textContent='Import Data';
+  document.getElementById('exportBody').textContent='Pilih file JSON backup dari perangkat kamu untuk mengembalikan data.';
+  openModal('modalExport');
+}
+
+function doExportExcel(){
+  document.getElementById('exportTitle').textContent='Export Excel';
+  document.getElementById('exportBody').textContent='Overview tahun berhasil diexport sebagai file .xlsx. File tersimpan di folder Downloads perangkat kamu.';
+  openModal('modalExport');
+}
+
+function confirmHapusTahun(){
+  closeModal('modalHapus');
+  showToast('Data tahun '+modalHapusYear+' berhasil dihapus');
+}
+
+let resetStage=0;
+function confirmReset(){
+  const btn=document.getElementById('resetBtn');
+  if(resetStage===0){
+    resetStage=1;
+    btn.textContent='Tekan lagi untuk konfirmasi';
+    btn.style.background='var(--red-bg)';
+    setTimeout(()=>{resetStage=0;btn.textContent='Reset';btn.style.background=''},3000);
+    return;
+  }
+  closeModal('modalReset');
+  resetStage=0;
+  btn.textContent='Reset';btn.style.background='';
+  showToast('Aplikasi berhasil direset');
+}
+
+/* ── Toast ── */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* ── Bottom Nav ── */
+document.querySelectorAll('.ni').forEach(n=>{
+  n.addEventListener('click',function(){
+    document.querySelectorAll('.ni').forEach(i=>{i.classList.remove('act');i.removeAttribute('aria-current')});
+    this.classList.add('act');this.setAttribute('aria-current','page');
+  });
+});
+</script>
+</body>
+</html>
