@@ -1,29 +1,39 @@
-import React from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Layout } from './components/shared/Layout';
-import Dashboard from './app/routes/Dashboard';
-import InputMaster from './app/routes/InputMaster';
-import OverviewMonthly from './app/routes/OverviewMonthly';
-import OverviewYearly from './app/routes/OverviewYearly';
-import SetupYear from './app/routes/SetupYear';
-import Settings from './app/routes/Settings';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AppShell } from '@/components/layout/AppShell';
+import { ToastProvider } from '@/components/ui/Toast';
+import { useTheme } from '@/hooks/useTheme';
+import { lazy } from 'react';
 
-const App: React.FC = () => {
+const Dashboard = lazy(() => import('@/routes/Dashboard'));
+const InputMonthly = lazy(() => import('@/routes/InputMonthly'));
+const OverviewMonthly = lazy(() => import('@/routes/OverviewMonthly'));
+const OverviewYearly = lazy(() => import('@/routes/OverviewYearly'));
+const SetupYear = lazy(() => import('@/routes/SetupYear'));
+const SettingsPage = lazy(() => import('@/routes/Settings'));
+
+/** Keeps the <html> dark class in sync with the chosen theme. */
+function ThemeManager() {
+  useTheme();
+  return null;
+}
+
+export default function App() {
   return (
-    <HashRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/input" element={<InputMaster />} />
-          <Route path="/monthly" element={<OverviewMonthly />} />
-          <Route path="/yearly" element={<OverviewYearly />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/setup/:year" element={<SetupYear />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </HashRouter>
+    <ToastProvider>
+      <BrowserRouter>
+        <ThemeManager />
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/input" element={<InputMonthly />} />
+            <Route path="/monthly" element={<OverviewMonthly />} />
+            <Route path="/yearly" element={<OverviewYearly />} />
+            <Route path="/setup" element={<SetupYear />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<Dashboard />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </ToastProvider>
   );
-};
-
-export default App;
+}

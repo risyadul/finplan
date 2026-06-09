@@ -1,25 +1,28 @@
-import { expect, test, describe } from "bun:test";
-import { formatCurrency, parseCurrency, formatCompactCurrency } from "../format";
+import { describe, it, expect } from 'vitest';
+import { formatRupiah, formatNumber, parseAmount, formatCompact } from '../format';
 
-describe("Currency Formatter", () => {
-  test("formatCurrency formats numbers correctly to IDR", () => {
-    expect(formatCurrency(0)).toBe("Rp 0");
-    expect(formatCurrency(15000)).toBe("Rp 15.000");
-    expect(formatCurrency(15000000)).toBe("Rp 15.000.000");
-  });
+describe('formatRupiah', () => {
+  it('formats with thousands separators', () =>
+    expect(formatRupiah(15_000_000)).toBe('Rp 15.000.000'));
+  it('handles negatives', () => expect(formatRupiah(-535_800)).toBe('-Rp 535.800'));
+  it('zero', () => expect(formatRupiah(0)).toBe('Rp 0'));
+});
 
-  test("parseCurrency extracts raw numbers from formatted strings", () => {
-    expect(parseCurrency("Rp 15.000.000")).toBe(15000000);
-    expect(parseCurrency("Rp 0")).toBe(0);
-    expect(parseCurrency("15000")).toBe(15000);
-    expect(parseCurrency("abc")).toBe(0);
-  });
+describe('formatNumber', () => {
+  it('Indonesian grouping uses dots', () =>
+    expect(formatNumber(21_000_000)).toBe('21.000.000'));
+});
 
-  test("formatCompactCurrency formats to compact Indonesian terms", () => {
-    expect(formatCompactCurrency(0)).toBe("0");
-    expect(formatCompactCurrency(535800)).toBe("535,8 rb");
-    expect(formatCompactCurrency(15000000)).toBe("15 jt");
-    expect(formatCompactCurrency(1500000)).toBe("1,5 jt");
-    expect(formatCompactCurrency(1000000000)).toBe("1 M");
-  });
+describe('parseAmount', () => {
+  it('parses a formatted rupiah string', () =>
+    expect(parseAmount('Rp 1.500.000')).toBe(1_500_000));
+  it('parses plain digits', () => expect(parseAmount('250000')).toBe(250_000));
+  it('non-numeric → 0', () => expect(parseAmount('abc')).toBe(0));
+  it('empty → 0', () => expect(parseAmount('')).toBe(0));
+});
+
+describe('formatCompact', () => {
+  it('millions → jt', () => expect(formatCompact(21_000_000)).toBe('21 jt'));
+  it('billions → M', () => expect(formatCompact(1_200_000_000)).toBe('1,2 M'));
+  it('thousands → rb', () => expect(formatCompact(250_000)).toBe('250 rb'));
 });

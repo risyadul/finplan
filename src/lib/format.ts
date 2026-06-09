@@ -1,49 +1,56 @@
-/**
- * Formats a numeric value into Indonesian Rupiah (Rp) currency format
- */
-export function formatCurrency(value: number): string {
-  if (isNaN(value)) return 'Rp 0';
-  
-  // Format with thousands separator
-  const formattedValue = new Intl.NumberFormat('id-ID', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
-  
-  return `Rp ${formattedValue}`;
+// Indonesian Rupiah formatting helpers. Indonesian locale uses "." as the
+// thousands separator and "," as the decimal separator.
+
+const groupFormatter = new Intl.NumberFormat('id-ID', {
+  maximumFractionDigits: 0,
+});
+
+/** 15000000 -> "15.000.000" */
+export function formatNumber(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  return groupFormatter.format(Math.round(value));
+}
+
+/** 15000000 -> "Rp 15.000.000". Negatives -> "-Rp 15.000.000". */
+export function formatRupiah(value: number, withSymbol = true): string {
+  const rounded = Math.round(value || 0);
+  const sign = rounded < 0 ? '-' : '';
+  const body = formatNumber(Math.abs(rounded));
+  return withSymbol ? `${sign}Rp ${body}` : `${sign}${body}`;
 }
 
 /**
- * Parses a currency input string (e.g., "Rp 15.000.000" or "15000000") into a raw number
+ * Compact Indonesian money: 21000000 -> "21 jt", 535800 -> "536 rb",
+ * 1200000000 -> "1,2 M". Used in tight spaces (cards, chart axes).
  */
-export function parseCurrency(str: string): number {
-  // Strip everything except digits
-  const clean = str.replace(/[^\d]/g, '');
-  if (!clean) return 0;
-  
-  const parsed = parseInt(clean, 10);
-  return isNaN(parsed) ? 0 : parsed;
+export function formatCompact(value: number): string {
+  const n = Math.round(value || 0);
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  const fmt = (v: number, suffix: string) => {
+    const rounded = Math.round(v * 10) / 10;
+    const str = rounded
+      .toLocaleString('id-ID', { maximumFractionDigits: 1 })
+      .replace(',0', '');
+    return `${sign}${str} ${suffix}`;
+  };
+  if (abs >= 1_000_000_000) return fmt(abs / 1_000_000_000, 'M');
+  if (abs >= 1_000_000) return fmt(abs / 1_000_000, 'jt');
+  if (abs >= 1_000) return fmt(abs / 1_000, 'rb');
+  return `${sign}${abs}`;
 }
 
-/**
- * Format a number to compact form (e.g. 15.000.000 -> 15 jt, 535.800 -> 535 rb)
- */
-export function formatCompactCurrency(value: number): string {
-  if (isNaN(value) || value === 0) return '0';
-  
-  if (value >= 1000000000) {
-    const bValue = value / 1000000000;
-    return `${bValue.toFixed(bValue % 1 === 0 ? 0 : 1).replace('.', ',')} M`;
-  }
-  
-  if (value >= 1000000) {
-    const mValue = value / 1000000;
-    return `${mValue.toFixed(mValue % 1 === 0 ? 0 : 1).replace('.', ',')} jt`;
-  }
-  
-  if (value >= 1000) {
-    const kValue = value / 1000;
-    return `${kValue.toFixed(kValue % 1 === 0 ? 0 : 1).replace('.', ',')} rb`;
-  }
-  return String(value);
+/** Parse user input ("Rp 1.500.000", "1500000") -> 1500000. */
+export function parseAmount(input: string): number {
+  if (!input) return 0;
+  const digits = input.replace(/[^\d]/g, '');
+  if (!digits) return 0;
+  const n = parseInt(digits, 10);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** 0.1234 -> "12%". value is a ratio 0..1. */
+export function formatPercent(ratio: number, fractionDigits = 0): string {
+  const pct = (ratio || 0) * 100;
+  return `${pct.toLocaleString('id-ID', { maximumFractionDigits: fractionDigits })}%`;
 }

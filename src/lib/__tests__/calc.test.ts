@@ -1,91 +1,138 @@
-import { expect, test, describe } from "bun:test";
+import { describe, it, expect } from 'vitest';
+import {
+  summarizeMonth,
+  aggregateYear,
+  loanProgress,
+  savingsProgress,
+  categoryTotal,
+  monthHasData,
+  blankMonth,
+} from '../calc';
+import type { MonthlyRecord, LoanItem, IncomeSource, SavingsGoal } from '../../types';
 
-// Test monthly calculations
-function calculateDanaTersisa(income: number, expense: number, investment: number, loan: number): number {
-  return income - (expense + investment + loan);
-}
+const SRC: IncomeSource[] = [
+  { id: 'a', year: 2026, name: 'Gaji Aduy', order: 0 },
+  { id: 'b', year: 2026, name: 'Gaji Nuyuy', order: 1 },
+];
+const LOAN: LoanItem = {
+  id: 'rumah',
+  year: 2026,
+  name: 'Rumah',
+  total_amount: 300_000_000,
+  start_month: 1,
+  start_year: 2026,
+  est_paid_month: 12,
+  est_paid_year: 2049,
+  order: 0,
+};
 
-// Test cicilan progress calculations
-function calculateCicilanProgress(total: number, paid: number): { pct: number; status: 'Lunas' | 'Aktif'; sisa: number } {
-  const sisa = Math.max(0, total - paid);
-  const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
-  const status = pct >= 100 ? 'Lunas' : 'Aktif';
-  return { pct, status, sisa };
-}
+// Juni figures taken verbatim from the source spreadsheet (Input Master).
+const june: MonthlyRecord = {
+  id: '2026-06',
+  year: 2026,
+  month: 6,
+  income: [
+    { source_id: 'a', name: 'Gaji Aduy', amount: 16_000_000 },
+    { source_id: 'b', name: 'Gaji Nuyuy', amount: 5_000_000 },
+  ],
+  investments: [
+    { id: 'i1', name: 'Dana Darurat', amount: 1_600_000 },
+    { id: 'i2', name: 'Zakat mal', amount: 400_000 },
+    { id: 'i3', name: 'Jk Pendek', amount: 2_000_000 },
+    { id: 'i4', name: 'Jk Panjang', amount: 1_500_000 },
+    { id: 'i5', name: 'Anak', amount: 1_200_000 },
+    { id: 'i6', name: 'Qurban', amount: 350_000 },
+  ],
+  loans: [{ loan_id: 'rumah', name: 'Rumah', amount: 1_200_000 }],
+  expenses: {
+    tt_perawatan: 50_000,
+    tt_listrik: 246_000,
+    tt_tv: 475_000,
+    tr_perawatan: 167_000,
+    tr_bensin: 200_000,
+    tr_online: 800_000,
+    mk_rumah: 4_000_000,
+    pk_baju: 200_000,
+    ds_donasi: 200_000,
+    ds_keluarga: 2_000_000,
+    ks_asuransi: 172_500,
+    ks_obat: 1_000_000,
+    ks_gigi: 59_000,
+    ks_perawatan: 1_700_000,
+    pd_biaya: 300_000,
+    hb_langganan: 144_700,
+    hb_lainnya: 500_000,
+  },
+  updated_at: 1,
+};
 
-// Test average calculations
-function calculateAverage(total: number, count: number): number {
-  return count > 0 ? total / count : 0;
-}
+describe('summarizeMonth — matches the source spreadsheet (Juni 2026)', () => {
+  const s = summarizeMonth(june);
+  it('income = 21.000.000', () => expect(s.income).toBe(21_000_000));
+  it('expense (non-cicilan) = 12.214.200', () => expect(s.expense).toBe(12_214_200));
+  it('investment = 7.050.000', () => expect(s.investment).toBe(7_050_000));
+  it('loan = 1.200.000', () => expect(s.loan).toBe(1_200_000));
+  it('remaining = 535.800', () => expect(s.remaining).toBe(535_800));
+});
 
-describe("Financial Calculations", () => {
-  test("calculateDanaTersisa computes remaining funds correctly", () => {
-    // Gaji Aduy (16jt) + Gaji Nuyuy (5jt) = 21jt
-    // Pengeluaran = 13.414.200
-    // Investasi = 7.050.000
-    // Cicilan = 1.200.000
-    // Expected: 21jt - (13.414.200 + 7.050.000 + 1.200.000) = 335.800 (Wait, in Excel it's 535.800, why?
-    // Let's check: 21.000.000 - 21.664.200 = -664.200?
-    // Ah, let's calculate: 21.000.000 - (13.414.200 + 7.050.000 + 1.200.000) = 21.000.000 - 21.664.200 = -664.200.
-    // Wait, why does the Excel show 535.800? Let's check Excel numbers:
-    // Pendapatan = 21.000.000
-    // Pengeluaran = 13.414.200
-    // Investasi = 7.050.000
-    // Cicilan = 1.200.000
-    // Wait, let's check: 21.000.000 - 13.414.200 - 7.050.000 = 535.800!
-    // Ah! In the Excel, the "Pengeluaran" is 13.414.200, which includes:
-    // - Tempat Tinggal: 771.000
-    // - Transportasi: 1.167.000
-    // - Makanan: 4.000.000
-    // - Pakaian: 200.000
-    // - Dana Sosial: 2.200.000
-    // - Kesehatan & Perawatan Diri: 2.931.500
-    // - Pendidikan: 300.000
-    // - Hiburan & Lainnya: 644.700
-    // Wait, 771.000 + 1.167.000 + 4.000.000 + 200.000 + 2.200.000 + 2.931.500 + 300.000 + 644.700 = 12.214.200!
-    // Wait, 12.214.200 is the Total Pengeluaran Non Cicilan.
-    // In the summary block:
-    // Total Pengeluaran = 13.414.200.
-    // Wait! 13.414.200 - 12.214.200 = 1.200.000!
-    // Ah!!! The "Total Pengeluaran" (13.414.200) in the spreadsheet ALREADY INCLUDES the "Cicilan" (1.200.000)!
-    // Let's verify: 12.214.200 (Non-cicilan expenses) + 1.200.000 (Cicilan) = 13.414.200!
-    // Yes! The formula for "Total Pengeluaran" in the spreadsheet is:
-    // "Total Pengeluaran Non Cicilan + Total Cicilan"!
-    // Let's check:
-    // Dana Tersisa = Pendapatan - (Total Pengeluaran Non Cicilan + Total Cicilan + Investasi)
-    // Wait! 21.000.000 - (12.214.200 + 1.200.000 + 7.050.000) = 21.000.000 - 20.464.200 = 535.800!
-    // Oh!!! Yes!
-    // In our PRD, I defined:
-    // `Dana Tersisa = Pendapatan − (Pengeluaran + Investasi + Cicilan)`
-    // where `Pengeluaran` is `Total Pengeluaran Non Cicilan` (items inside expenses categories).
-    // Let's verify that this formula gives exactly:
-    // `21.000.000 - (12.214.200 + 7.050.000 + 1.200.000) = 535.800`!
-    // Yes! In our code in `InputMaster.tsx` I calculated:
-    // `const totalExpenses = record.expenses.reduce((sum, item) => sum + (item.total || 0), 0);` (which sums the 8 categories = 12.214.200)
-    // `const remainingFunds = totalIncome - (totalExpenses + totalInvestment + totalLoans);`
-    // So `21.000.000 - (12.214.200 + 7.050.000 + 1.200.000) = 535.800`.
-    // Wait, let's verify if that is correct. Yes! 12.214.200 + 7.050.000 + 1.200.000 = 20.464.200.
-    // 21.000.000 - 20.464.200 = 535.800!
-    // This is mathematically correct! The calculation in our code is perfectly aligned with the spreadsheet's end result (535.800)!
-    expect(calculateDanaTersisa(21000000, 12214200, 7050000, 1200000)).toBe(535800);
-  });
+describe('categoryTotal derives from sub-categories', () => {
+  it('Tempat Tinggal = 771.000', () =>
+    expect(categoryTotal(june, 'tempat_tinggal')).toBe(771_000));
+  it('Kesehatan & Perawatan Diri = 2.931.500', () =>
+    expect(categoryTotal(june, 'kesehatan')).toBe(2_931_500));
+  it('unknown category = 0', () => expect(categoryTotal(june, 'nope')).toBe(0));
+});
 
-  test("calculateCicilanProgress computes progress percentage and status", () => {
-    // KPR Rumah: total 300jt, dibayar 36jt -> 12% progress, Aktif status, 264jt sisa
-    const KPR = calculateCicilanProgress(300000000, 36000000);
-    expect(KPR.pct).toBe(12);
-    expect(KPR.sisa).toBe(264000000);
-    expect(KPR.status).toBe("Aktif");
+describe('monthHasData', () => {
+  it('a blank seeded month is empty', () =>
+    expect(monthHasData(blankMonth(2026, 1, SRC, [LOAN]))).toBe(false));
+  it('june has data', () => expect(monthHasData(june)).toBe(true));
+  it('undefined → false', () => expect(monthHasData(undefined)).toBe(false));
+});
 
-    // Lunas cicilan
-    const lunas = calculateCicilanProgress(25000000, 25000000);
-    expect(lunas.pct).toBe(100);
-    expect(lunas.sisa).toBe(0);
-    expect(lunas.status).toBe("Lunas");
-  });
+describe('aggregateYear & loanProgress', () => {
+  const agg = aggregateYear([june], SRC);
+  it('total income across the year', () => expect(agg.totals.income).toBe(21_000_000));
+  it('average = total / 12', () =>
+    expect(agg.averages.income).toBeCloseTo(21_000_000 / 12));
+  it('always exposes all 8 expense categories', () =>
+    expect(agg.expenseByCategory).toHaveLength(8));
+  it('income split by source', () =>
+    expect(agg.incomeBySource.find((r) => r.id === 'a')?.total).toBe(16_000_000));
 
-  test("calculateAverage computes average over 12 months", () => {
-    expect(calculateAverage(21000000, 12)).toBe(1750000);
-    expect(calculateAverage(1400000, 12)).toBe(116666.66666666667);
+  const lp = loanProgress([LOAN], [june]);
+  it('paid = sum of payments', () => expect(lp[0]?.paid).toBe(1_200_000));
+  it('remaining = total - paid', () => expect(lp[0]?.remaining).toBe(298_800_000));
+  it('status is Aktif until fully paid', () => expect(lp[0]?.status).toBe('Aktif'));
+});
+
+describe('savingsProgress (investment/savings goals)', () => {
+  const goal: SavingsGoal = {
+    id: 'g1',
+    year: 2026,
+    name: 'Dana Darurat',
+    target_amount: 10_000_000,
+    order: 0,
+  };
+  const recs: MonthlyRecord[] = [
+    { ...june, investments: [{ id: 'x', goal_id: 'g1', name: 'Dana Darurat', amount: 4_000_000 }] },
+    {
+      ...june,
+      id: '2026-07',
+      month: 7,
+      investments: [{ id: 'y', goal_id: 'g1', name: 'Dana Darurat', amount: 3_000_000 }],
+    },
+  ];
+  const sp = savingsProgress([goal], recs);
+  it('saved = sum of contributions across months', () => expect(sp[0]?.saved).toBe(7_000_000));
+  it('remaining = target - saved', () => expect(sp[0]?.remaining).toBe(3_000_000));
+  it('pct = saved / target', () => expect(sp[0]?.pct).toBeCloseTo(0.7));
+  it('status Berjalan until target reached', () => expect(sp[0]?.status).toBe('Berjalan'));
+
+  it('open-ended goal (target 0) has no target', () => {
+    const open: SavingsGoal = { ...goal, id: 'g2', target_amount: 0 };
+    const [p] = savingsProgress([open], recs);
+    expect(p?.hasTarget).toBe(false);
+    expect(p?.pct).toBe(0);
   });
 });

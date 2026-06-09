@@ -1,228 +1,132 @@
-import * as XLSX from 'xlsx';
-import { db } from '../db/db';
-import { getYearConfig, getYearlyRecords } from '../db/dbHelpers';
-import { MONTH_NAMES } from './constants';
-import type { YearConfig, IncomeSource, LoanItem, MonthlyRecord } from '../types';
+import { exportBackup, importBackup } from '@/db/repo';
+import type {
+  BackupPayload,
+  MonthlyRecord,
+  IncomeSource,
+  LoanItem,
+  SavingsGoal,
+} from '@/types';
+import { MONTHS_ID } from '@/lib/constants';
+import { aggregateYear, loanProgress, savingsProgress } from '@/lib/calc';
 
-interface ExportBackupFormat {
-  version: number;
-  exportedAt: number;
-  years: YearConfig[];
-  incomeSources: IncomeSource[];
-  loanItems: LoanItem[];
-  monthlyRecords: MonthlyRecord[];
-}
-
-/**
- * Exports all database contents to a structured JSON file
- */
-export async function exportDbToJson(): Promise<void> {
-  const years = await db.years.toArray();
-  const incomeSources = await db.income_sources.toArray();
-  const loanItems = await db.loan_items.toArray();
-  const monthlyRecords = await db.monthly_records.toArray();
-
-  const backupData: ExportBackupFormat = {
-    version: 1,
-    exportedAt: Date.now(),
-    years,
-    incomeSources,
-    loanItems,
-    monthlyRecords
-  };
-
-  const jsonString = JSON.stringify(backupData, null, 2);
-  const blob = new Blob([jsonString], { type: 'application/json' });
+function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
-  
   const a = document.createElement('a');
   a.href = url;
-  a.download = `finplan-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
-  document.body.removeChild(a);
+  a.remove();
   URL.revokeObjectURL(url);
 }
 
-/**
- * Imports database content from a validated JSON backup string
- */
-export async function importDbFromJson(jsonString: string): Promise<{ success: boolean; message: string }> {
-  try {
-    const parsed = JSON.parse(jsonString) as unknown;
-    
-    // Safety check structure
-    if (!parsed || typeof parsed !== 'object') {
-      return { success: false, message: 'Format backup tidak valid (Bukan JSON object)' };
-    }
-
-    const doc = parsed as Partial<ExportBackupFormat>;
-    
-    const yearsData = doc.years;
-    const incomeSourcesData = doc.incomeSources;
-    const loanItemsData = doc.loanItems;
-    const monthlyRecordsData = doc.monthlyRecords;
-    
-    if (doc.version !== 1 || 
-        !Array.isArray(yearsData) || 
-        !Array.isArray(incomeSourcesData) || 
-        !Array.isArray(loanItemsData) || 
-        !Array.isArray(monthlyRecordsData)) {
-      return { success: false, message: 'Format data backup tidak didukung atau rusak' };
-    }
-
-    // Write back to DB inside a transaction
-    await db.transaction('rw', [db.years, db.income_sources, db.loan_items, db.monthly_records], async () => {
-      // Clean up existing tables
-      await db.years.clear();
-      await db.income_sources.clear();
-      await db.loan_items.clear();
-      await db.monthly_records.clear();
-
-      // Bulk add
-      if (yearsData.length > 0) await db.years.bulkAdd(yearsData);
-      if (incomeSourcesData.length > 0) await db.income_sources.bulkAdd(incomeSourcesData);
-      if (loanItemsData.length > 0) await db.loan_items.bulkAdd(loanItemsData);
-      if (monthlyRecordsData.length > 0) await db.monthly_records.bulkAdd(monthlyRecordsData);
-    });
-
-    return { success: true, message: 'Restore data backup berhasil!' };
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : 'JSON parse error';
-    return { success: false, message: `Gagal membaca file: ${errorMsg}` };
-  }
+/** Download a full JSON backup of all data. */
+export async function downloadBackupJSON(): Promise<void> {
+  const data = await exportBackup();
+  const ts = new Date().toISOString().slice(0, 10);
+  downloadBlob(
+    `finplan-backup-${ts}.json`,
+    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+  );
 }
 
-/**
- * Exports yearly overview summary tables to a formatted .xlsx Excel file
- */
-export async function exportYearToExcel(year: number): Promise<void> {
-  const { config, incomeSources, loanItems } = await getYearConfig(year);
-  if (!config) {
-    throw new Error(`Data konfigurasi untuk tahun ${year} tidak ditemukan`);
+export async function readBackupFile(file: File): Promise<BackupPayload> {
+  const text = await file.text();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('File tidak bisa dibaca (bukan JSON yang valid).');
   }
+  if (!parsed || (parsed as BackupPayload).app !== 'finplan') {
+    throw new Error('File backup tidak dikenali.');
+  }
+  return parsed as BackupPayload;
+}
 
-  const records = await getYearlyRecords(year);
+export async function restoreBackup(file: File): Promise<void> {
+  const payload = await readBackupFile(file);
+  await importBackup(payload, 'replace');
+}
 
-  // Create empty workbook
+/** Export a full year's overview to a multi-sheet .xlsx workbook. */
+export async function exportYearXlsx(
+  year: number,
+  records: MonthlyRecord[],
+  sources: IncomeSource[],
+  loans: LoanItem[],
+  goals: SavingsGoal[] = [],
+): Promise<void> {
+  // SheetJS is CommonJS; under Vite the API can land on `.default`, so resolve
+  // whichever object actually carries `utils`.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mod: any = await import('xlsx');
+  const XLSX: typeof import('xlsx') = mod?.default?.utils ? mod.default : mod;
+  const agg = aggregateYear(records, sources);
   const wb = XLSX.utils.book_new();
+  const header = ['Kategori', ...MONTHS_ID, 'Total', 'Rata-rata'];
 
-  // --- SHEET 1: Ringkasan ---
-  const ringkasanHeaders = ['Kategori', ...MONTH_NAMES.map(m => m.substring(0, 3)), 'Total', 'Rata-rata'];
-  const ringkasanRows = [
-    { name: 'Pendapatan', vals: [] as number[] },
-    { name: 'Pengeluaran', vals: [] as number[] },
-    { name: 'Investasi', vals: [] as number[] },
-    { name: 'Dana Tersisa', vals: [] as number[] },
+  const summaryRows = [
+    ['Pendapatan', ...agg.byMonthSummary.map((s) => s.income), agg.totals.income, Math.round(agg.averages.income)],
+    ['Pengeluaran', ...agg.byMonthSummary.map((s) => s.expense), agg.totals.expense, Math.round(agg.averages.expense)],
+    ['Investasi', ...agg.byMonthSummary.map((s) => s.investment), agg.totals.investment, Math.round(agg.averages.investment)],
+    ['Cicilan', ...agg.byMonthSummary.map((s) => s.loan), agg.totals.loan, Math.round(agg.averages.loan)],
+    ['Dana Tersisa', ...agg.byMonthSummary.map((s) => s.remaining), agg.totals.remaining, Math.round(agg.averages.remaining)],
   ];
+  const ws1 = XLSX.utils.aoa_to_sheet([[`Overview ${year}`], [], header, ...summaryRows]);
+  XLSX.utils.book_append_sheet(wb, ws1, 'Ringkasan');
 
-  for (let m = 1; m <= 12; m++) {
-    const rec = records.find(r => r.month === m);
-    const inc = rec ? rec.income.reduce((sum, item) => sum + (item.amount || 0), 0) : 0;
-    const exp = rec ? rec.expenses.reduce((sum, item) => sum + (item.total || 0), 0) : 0;
-    const inv = rec ? rec.investments.reduce((sum, item) => sum + (item.amount || 0), 0) : 0;
-    const lns = rec ? rec.loans.reduce((sum, item) => sum + (item.amount || 0), 0) : 0;
-    const sisa = inc - (exp + inv + lns);
+  const catRows = agg.expenseByCategory.map((c) => [
+    c.name,
+    ...c.months,
+    c.total,
+    Math.round(c.average),
+  ]);
+  const ws2 = XLSX.utils.aoa_to_sheet([['Ringkasan Pengeluaran'], [], header, ...catRows]);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Pengeluaran');
 
-    ringkasanRows[0].vals.push(inc);
-    ringkasanRows[1].vals.push(exp);
-    ringkasanRows[2].vals.push(inv);
-    ringkasanRows[3].vals.push(sisa);
-  }
+  const srcRows = agg.incomeBySource.map((s) => [
+    s.name,
+    ...s.months,
+    s.total,
+    Math.round(s.average),
+  ]);
+  const ws3 = XLSX.utils.aoa_to_sheet([['Ringkasan Pendapatan'], [], header, ...srcRows]);
+  XLSX.utils.book_append_sheet(wb, ws3, 'Pendapatan');
 
-  const ringkasanData = [
-    ringkasanHeaders,
-    ...ringkasanRows.map(row => {
-      const total = row.vals.reduce((s, v) => s + v, 0);
-      return [
-        row.name,
-        ...row.vals,
-        total,
-        total / 12
-      ];
-    })
-  ];
-  const wsRingkasan = XLSX.utils.aoa_to_sheet(ringkasanData);
-  XLSX.utils.book_append_sheet(wb, wsRingkasan, 'Ringkasan');
+  const lp = loanProgress(loans, records);
+  const loanRows = lp.map((l) => [
+    l.loan.name,
+    l.loan.total_amount,
+    l.paid,
+    l.remaining,
+    `${Math.round(l.pct * 100)}%`,
+    l.status,
+  ]);
+  const ws4 = XLSX.utils.aoa_to_sheet([
+    ['Ringkasan Cicilan'],
+    [],
+    ['Nama', 'Total', 'Dibayar', 'Sisa', 'Progres', 'Status'],
+    ...loanRows,
+  ]);
+  XLSX.utils.book_append_sheet(wb, ws4, 'Cicilan');
 
-  // --- SHEET 2: Pengeluaran ---
-  const expenseCategories = [
-    'Tempat Tinggal',
-    'Transportasi',
-    'Makanan',
-    'Pakaian',
-    'Dana Sosial',
-    'Kesehatan & Perawatan Diri',
-    'Pendidikan',
-    'Hiburan & Lainnya'
-  ];
+  const sp = savingsProgress(goals, records);
+  const goalRows = sp.map((p) => [
+    p.goal.name,
+    p.hasTarget ? p.goal.target_amount : 0,
+    p.saved,
+    p.hasTarget ? p.remaining : 0,
+    p.hasTarget ? `${Math.round(p.pct * 100)}%` : '-',
+    p.hasTarget ? p.status : 'Tanpa target',
+  ]);
+  const ws5 = XLSX.utils.aoa_to_sheet([
+    ['Ringkasan Target Investasi & Tabungan'],
+    [],
+    ['Nama', 'Target', 'Terkumpul', 'Sisa', 'Progres', 'Status'],
+    ...goalRows,
+  ]);
+  XLSX.utils.book_append_sheet(wb, ws5, 'Investasi');
 
-  const expenseData = [
-    ['Kategori', ...MONTH_NAMES.map(m => m.substring(0, 3)), 'Total', 'Rata-rata'],
-    ...expenseCategories.map(catName => {
-      const vals: number[] = [];
-      for (let m = 1; m <= 12; m++) {
-        const rec = records.find(r => r.month === m);
-        const cat = rec?.expenses.find(e => e.category === catName);
-        vals.push(cat ? (cat.total || 0) : 0);
-      }
-      const total = vals.reduce((s, v) => s + v, 0);
-      return [catName, ...vals, total, total / 12];
-    })
-  ];
-  const wsExpense = XLSX.utils.aoa_to_sheet(expenseData);
-  XLSX.utils.book_append_sheet(wb, wsExpense, 'Pengeluaran');
-
-  // --- SHEET 3: Pendapatan ---
-  const incomeHeaders = ['Sumber', ...MONTH_NAMES.map(m => m.substring(0, 3)), 'Total', 'Rata-rata'];
-  const incomeData = [
-    incomeHeaders,
-    ...incomeSources.map(source => {
-      const vals: number[] = [];
-      for (let m = 1; m <= 12; m++) {
-        const rec = records.find(r => r.month === m);
-        const inc = rec?.income.find(i => i.source_id === source.id);
-        vals.push(inc ? (inc.amount || 0) : 0);
-      }
-      const total = vals.reduce((s, v) => s + v, 0);
-      return [source.name, ...vals, total, total / 12];
-    })
-  ];
-  const wsIncome = XLSX.utils.aoa_to_sheet(incomeData);
-  XLSX.utils.book_append_sheet(wb, wsIncome, 'Pendapatan');
-
-  // --- SHEET 4: Cicilan ---
-  const cicilanHeaders = ['Nama Cicilan', 'Total Nominal', 'Terbayar', 'Sisa', 'Persen', 'Status', 'Mulai', 'Est. Lunas'];
-  const cicilanData = [
-    cicilanHeaders,
-    ...loanItems.map(loan => {
-      let dibayar = 0;
-      records.forEach(rec => {
-        const p = rec.loans.find(l => l.loan_id === loan.id);
-        if (p) dibayar += (p.amount || 0);
-      });
-      const sisa = Math.max(0, loan.total_amount - dibayar);
-      const pct = loan.total_amount > 0 ? Math.min(100, Math.round((dibayar / loan.total_amount) * 100)) : 0;
-      const status = pct >= 100 ? 'Lunas' : 'Aktif';
-      
-      const startMName = MONTH_NAMES[loan.start_month - 1]?.substring(0, 3) || '';
-      const endMName = MONTH_NAMES[loan.est_paid_month - 1]?.substring(0, 3) || '';
-
-      return [
-        loan.name,
-        loan.total_amount,
-        dibayar,
-        sisa,
-        `${pct}%`,
-        status,
-        `${startMName} ${loan.start_year}`,
-        `${endMName} ${loan.est_paid_year}`
-      ];
-    })
-  ];
-  const wsCicilan = XLSX.utils.aoa_to_sheet(cicilanData);
-  XLSX.utils.book_append_sheet(wb, wsCicilan, 'Cicilan');
-
-  // Write file
-  XLSX.writeFile(wb, `finplan-overview-${year}.xlsx`);
+  XLSX.writeFile(wb, `finplan-${year}.xlsx`);
 }
