@@ -16,7 +16,9 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '@/store/app-store';
 import { useTheme } from '@/hooks/useTheme';
+import { useInstallPrompt } from '@/hooks/useInstallPrompt';
 import { useYears } from '@/hooks/useFinanceData';
+import { IosInstallModal } from '@/components/InstallApp';
 import {
   getYearRecords,
   listIncomeSources,
@@ -94,6 +96,13 @@ export default function SettingsPage() {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [confirmDeleteYear, setConfirmDeleteYear] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const install = useInstallPrompt();
+  const [installIosOpen, setInstallIosOpen] = useState(false);
+
+  async function handleInstall() {
+    if (install.canPrompt) await install.promptInstall();
+    else if (install.isIOS) setInstallIosOpen(true);
+  }
 
   async function handleExportExcel() {
     try {
@@ -174,6 +183,29 @@ export default function SettingsPage() {
               { value: 'system', label: '', ariaLabel: 'Sistem', icon: <MonitorSmartphone className="h-4 w-4" /> },
               { value: 'dark', label: '', ariaLabel: 'Gelap', icon: <Moon className="h-4 w-4" /> },
             ]}
+          />
+        </Card>
+      </section>
+
+      {/* Install app */}
+      <section className="mb-5">
+        <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          Aplikasi
+        </h2>
+        <Card className="overflow-hidden p-0">
+          <Row
+            icon={<Download className="h-4 w-4" />}
+            label={install.installed ? 'Aplikasi sudah terpasang' : 'Pasang ke layar utama'}
+            desc={
+              install.installed
+                ? 'FinPlan terbuka sebagai aplikasi'
+                : install.isIOS
+                  ? 'iPhone/iPad: Bagikan → Add to Home Screen'
+                  : install.canPrompt
+                    ? 'Tambahkan FinPlan sebagai aplikasi'
+                    : 'Buka di Chrome (Android) / Safari (iOS) di HP untuk memasang'
+            }
+            onClick={handleInstall}
           />
         </Card>
       </section>
@@ -313,6 +345,8 @@ export default function SettingsPage() {
         description="Semua data di semua tahun akan dihapus permanen dari perangkat ini."
         confirmLabel="Hapus semua"
       />
+
+      <IosInstallModal open={installIosOpen} onClose={() => setInstallIosOpen(false)} />
     </div>
   );
 }

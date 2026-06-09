@@ -22,6 +22,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Sparkline } from '@/components/charts/Sparkline';
+import { InstallBanner } from '@/components/InstallApp';
 import type { MonthlyRecord } from '@/types';
 
 function greeting(): string {
@@ -86,6 +87,8 @@ export default function Dashboard() {
         title={`${greeting()} 👋`}
         subtitle={`Ringkasan keuanganmu — ${monthName(displayMonth)} ${year}`}
       />
+
+      <InstallBanner />
 
       {loading ? (
         <div className="space-y-4">
