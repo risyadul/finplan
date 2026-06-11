@@ -7,6 +7,8 @@ import type {
   IncomeEntry,
   LoanPaymentEntry,
   InvestmentEntry,
+  DailyLog,
+  ExpenseMap,
 } from '@/types';
 import { EXPENSE_CATEGORIES, ALL_SUB_IDS } from './constants';
 import { sum, monthKey, uid } from './utils';
@@ -62,6 +64,71 @@ export function monthHasData(rec?: MonthlyRecord): boolean {
   if (!rec) return false;
   const s = summarizeMonth(rec);
   return s.income > 0 || s.expense > 0 || s.investment > 0 || s.loan > 0;
+}
+
+// ---- Daily logs (catatan harian) --------------------------------------------
+
+/** Sum daily entries per sub-category id. Unknown sub-ids are ignored. */
+export function dailyExpenseMap(logs: DailyLog[]): ExpenseMap {
+  const map: ExpenseMap = {};
+  for (const log of logs) {
+    if (!ALL_SUB_IDS.includes(log.sub_id)) continue;
+    map[log.sub_id] = (map[log.sub_id] ?? 0) + (Number.isFinite(log.amount) ? log.amount : 0);
+  }
+  return map;
+}
+
+/**
+ * Fold daily logs into the year's monthly records at read time: each month's
+ * effective expenses = manual entries + sum of its daily logs per sub-id.
+ * Months that only have daily logs get a synthetic record so summaries,
+ * aggregates, and `monthHasData` all see them. Pure — returns new records.
+ */
+export function mergeDailyIntoRecords(
+  year: number,
+  records: MonthlyRecord[],
+  logs: DailyLog[],
+): MonthlyRecord[] {
+  if (!logs.length) return records;
+
+  const logsByMonth = new Map<number, DailyLog[]>();
+  for (const log of logs) {
+    if (log.year !== year) continue;
+    const list = logsByMonth.get(log.month);
+    if (list) list.push(log);
+    else logsByMonth.set(log.month, [log]);
+  }
+  if (!logsByMonth.size) return records;
+
+  const merged = records.map((rec) => {
+    const monthLogs = logsByMonth.get(rec.month);
+    if (!monthLogs) return rec;
+    logsByMonth.delete(rec.month);
+    return { ...rec, expenses: addExpenseMaps(rec.expenses, dailyExpenseMap(monthLogs)) };
+  });
+
+  // Months with daily logs but no saved monthly record yet.
+  for (const [month, monthLogs] of logsByMonth) {
+    merged.push({
+      id: monthKey(year, month),
+      year,
+      month,
+      income: [],
+      investments: [],
+      loans: [],
+      expenses: dailyExpenseMap(monthLogs),
+      updated_at: 0,
+    });
+  }
+  return merged;
+}
+
+function addExpenseMaps(a: ExpenseMap, b: ExpenseMap): ExpenseMap {
+  const out: ExpenseMap = { ...a };
+  for (const [id, v] of Object.entries(b)) {
+    out[id] = (out[id] ?? 0) + v;
+  }
+  return out;
 }
 
 // ---- Year aggregation ------------------------------------------------------

@@ -1,13 +1,19 @@
-import { exportBackup, importBackup } from '@/db/repo';
+import { exportBackup, importBackup, type ImportResult } from '@/db/repo';
 import type {
   BackupPayload,
   MonthlyRecord,
   IncomeSource,
   LoanItem,
   SavingsGoal,
+  DailyLog,
 } from '@/types';
-import { MONTHS_ID } from '@/lib/constants';
-import { aggregateYear, loanProgress, savingsProgress } from '@/lib/calc';
+import { MONTHS_ID, SUB_LOOKUP } from '@/lib/constants';
+import {
+  aggregateYear,
+  loanProgress,
+  savingsProgress,
+  mergeDailyIntoRecords,
+} from '@/lib/calc';
 
 function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
@@ -44,9 +50,9 @@ export async function readBackupFile(file: File): Promise<BackupPayload> {
   return parsed as BackupPayload;
 }
 
-export async function restoreBackup(file: File): Promise<void> {
+export async function restoreBackup(file: File): Promise<ImportResult> {
   const payload = await readBackupFile(file);
-  await importBackup(payload, 'replace');
+  return importBackup(payload, 'replace');
 }
 
 /** Export a full year's overview to a multi-sheet .xlsx workbook. */
@@ -56,13 +62,16 @@ export async function exportYearXlsx(
   sources: IncomeSource[],
   loans: LoanItem[],
   goals: SavingsGoal[] = [],
+  dailyLogs: DailyLog[] = [],
 ): Promise<void> {
   // SheetJS is CommonJS; under Vite the API can land on `.default`, so resolve
   // whichever object actually carries `utils`.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mod: any = await import('xlsx');
   const XLSX: typeof import('xlsx') = mod?.default?.utils ? mod.default : mod;
-  const agg = aggregateYear(records, sources);
+  // Daily logs are folded into each month's expenses so every sheet reconciles.
+  const effectiveRecords = mergeDailyIntoRecords(year, records, dailyLogs);
+  const agg = aggregateYear(effectiveRecords, sources);
   const wb = XLSX.utils.book_new();
   const header = ['Kategori', ...MONTHS_ID, 'Total', 'Rata-rata'];
 
@@ -94,7 +103,7 @@ export async function exportYearXlsx(
   const ws3 = XLSX.utils.aoa_to_sheet([['Ringkasan Pendapatan'], [], header, ...srcRows]);
   XLSX.utils.book_append_sheet(wb, ws3, 'Pendapatan');
 
-  const lp = loanProgress(loans, records);
+  const lp = loanProgress(loans, effectiveRecords);
   const loanRows = lp.map((l) => [
     l.loan.name,
     l.loan.total_amount,
@@ -111,7 +120,7 @@ export async function exportYearXlsx(
   ]);
   XLSX.utils.book_append_sheet(wb, ws4, 'Cicilan');
 
-  const sp = savingsProgress(goals, records);
+  const sp = savingsProgress(goals, effectiveRecords);
   const goalRows = sp.map((p) => [
     p.goal.name,
     p.hasTarget ? p.goal.target_amount : 0,
@@ -127,6 +136,29 @@ export async function exportYearXlsx(
     ...goalRows,
   ]);
   XLSX.utils.book_append_sheet(wb, ws5, 'Investasi');
+
+  if (dailyLogs.length) {
+    const sorted = dailyLogs
+      .slice()
+      .sort((a, b) => a.month - b.month || a.day - b.day || a.created_at - b.created_at);
+    const dailyRows = sorted.map((log) => {
+      const lookup = SUB_LOOKUP[log.sub_id];
+      return [
+        `${log.day} ${MONTHS_ID[log.month - 1]} ${log.year}`,
+        lookup?.category.name ?? '-',
+        lookup?.sub.name ?? log.sub_id,
+        log.note,
+        log.amount,
+      ];
+    });
+    const ws6 = XLSX.utils.aoa_to_sheet([
+      ['Catatan Harian'],
+      [],
+      ['Tanggal', 'Kategori', 'Sub-kategori', 'Catatan', 'Nominal'],
+      ...dailyRows,
+    ]);
+    XLSX.utils.book_append_sheet(wb, ws6, 'Harian');
+  }
 
   XLSX.writeFile(wb, `finplan-${year}.xlsx`);
 }

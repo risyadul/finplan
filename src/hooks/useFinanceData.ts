@@ -6,6 +6,7 @@ import type {
   LoanItem,
   SavingsGoal,
   MonthlyRecord,
+  DailyLog,
 } from '@/types';
 
 export function useYears(): YearConfig[] | undefined {
@@ -37,6 +38,50 @@ export function useYearRecords(year: number): MonthlyRecord[] | undefined {
   return useLiveQuery(
     () => db.monthly_records.where('year').equals(year).toArray(),
     [year],
+  );
+}
+
+/**
+ * Daily-log query results carry the year/month they were queried for. While
+ * useLiveQuery re-runs after a year/month switch it keeps returning the
+ * previous result — an empty array is indistinguishable from "loaded", so the
+ * stamp (not the rows) is what makes the stale check exact.
+ */
+export interface YearDailyLogs {
+  year: number;
+  logs: DailyLog[];
+}
+
+export interface MonthDailyLogs {
+  year: number;
+  month: number;
+  logs: DailyLog[];
+}
+
+export function useYearDailyLogs(year: number): YearDailyLogs | undefined {
+  return useLiveQuery(
+    async () => ({
+      year,
+      logs: await db.daily_logs.where('year').equals(year).toArray(),
+    }),
+    [year],
+  );
+}
+
+export function useMonthDailyLogs(
+  year: number,
+  month: number,
+): MonthDailyLogs | undefined {
+  return useLiveQuery(
+    async () => {
+      const logs = await db.daily_logs.where('[year+month]').equals([year, month]).toArray();
+      return {
+        year,
+        month,
+        logs: logs.sort((a, b) => a.day - b.day || a.created_at - b.created_at),
+      };
+    },
+    [year, month],
   );
 }
 

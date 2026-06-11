@@ -11,8 +11,8 @@ import {
   Sprout,
 } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
-import { useYearRecords, useYearStatus } from '@/hooks/useFinanceData';
-import { summarizeMonth, monthHasData } from '@/lib/calc';
+import { useYearRecords, useYearStatus, useYearDailyLogs } from '@/hooks/useFinanceData';
+import { summarizeMonth, monthHasData, mergeDailyIntoRecords } from '@/lib/calc';
 import { monthName } from '@/lib/constants';
 import { formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -37,13 +37,16 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { year, setMonth } = useAppStore();
   const records = useYearRecords(year);
+  const dailyLogs = useYearDailyLogs(year);
   const status = useYearStatus(year);
 
   const byMonth = useMemo(() => {
     const m = new Map<number, MonthlyRecord>();
-    (records ?? []).forEach((r) => m.set(r.month, r));
+    mergeDailyIntoRecords(year, records ?? [], dailyLogs?.logs ?? []).forEach((r) =>
+      m.set(r.month, r),
+    );
     return m;
-  }, [records]);
+  }, [year, records, dailyLogs]);
 
   const now = new Date();
   const thisYear = now.getFullYear();
@@ -71,8 +74,10 @@ export default function Dashboard() {
 
   const loading =
     records === undefined ||
+    dailyLogs === undefined ||
     status === undefined ||
-    (!!records[0] && records[0].year !== year);
+    (!!records[0] && records[0].year !== year) ||
+    dailyLogs.year !== year;
   const hasData = filledMonths.length > 0;
   const configured = (status?.sources ?? 0) > 0 || (status?.loans ?? 0) > 0;
 

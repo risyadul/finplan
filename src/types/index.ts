@@ -68,6 +68,22 @@ export interface LoanPaymentEntry {
  */
 export type ExpenseMap = Record<string, number>;
 
+/**
+ * One daily expense entry (catatan harian). Categorised with the same fixed
+ * sub-category taxonomy; sums per sub-id are merged into the month's expenses
+ * at read time (see mergeDailyIntoRecords) — never stored on MonthlyRecord.
+ */
+export interface DailyLog {
+  id: string;
+  year: number;
+  month: number; // 1-12
+  day: number; // 1-31
+  sub_id: string; // EXPENSE_CATEGORIES sub-category id
+  note: string;
+  amount: number;
+  created_at: number;
+}
+
 /** A full month of recapped data. id === `${year}-${MM}`, e.g. "2026-06". */
 export interface MonthlyRecord {
   id: string;
@@ -104,5 +120,7 @@ export interface BackupPayload {
   loan_items: LoanItem[];
   savings_goals: SavingsGoal[];
   monthly_records: MonthlyRecord[];
+  /** Optional for backups made before the daily log feature existed. */
+  daily_logs?: DailyLog[];
   settings: AppSettings | null;
 }

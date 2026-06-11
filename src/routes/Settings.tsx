@@ -24,6 +24,7 @@ import {
   listIncomeSources,
   listLoanItems,
   listSavingsGoals,
+  listDailyLogs,
   deleteYear,
   resetAll,
 } from '@/db/repo';
@@ -106,17 +107,18 @@ export default function SettingsPage() {
 
   async function handleExportExcel() {
     try {
-      const [recs, srcs, lns, gls] = await Promise.all([
+      const [recs, srcs, lns, gls, dls] = await Promise.all([
         getYearRecords(year),
         listIncomeSources(year),
         listLoanItems(year),
         listSavingsGoals(year),
+        listDailyLogs(year),
       ]);
-      if (!recs.length) {
+      if (!recs.length && !dls.length) {
         show('Belum ada data tahun ini untuk diekspor.', 'error');
         return;
       }
-      await exportYearXlsx(year, recs, srcs, lns, gls);
+      await exportYearXlsx(year, recs, srcs, lns, gls, dls);
       show('File Excel sedang diunduh ✓');
     } catch {
       show('Gagal mengekspor ke Excel.', 'error');
@@ -139,8 +141,12 @@ export default function SettingsPage() {
   async function applyImport() {
     if (!pendingFile) return;
     try {
-      await restoreBackup(pendingFile);
-      show('Data berhasil dipulihkan ✓');
+      const { skippedDailyLogs } = await restoreBackup(pendingFile);
+      show(
+        skippedDailyLogs > 0
+          ? `Data dipulihkan ✓ (${skippedDailyLogs} catatan harian dilewati karena tidak valid)`
+          : 'Data berhasil dipulihkan ✓',
+      );
     } catch (e) {
       show(e instanceof Error ? e.message : 'Gagal memulihkan data.', 'error');
     } finally {

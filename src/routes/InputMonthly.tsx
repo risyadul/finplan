@@ -18,7 +18,9 @@ import {
   listIncomeSources,
   listLoanItems,
   listSavingsGoals,
+  listDailyLogs,
 } from '@/db/repo';
+import { dailyExpenseMap } from '@/lib/calc';
 import {
   EXPENSE_CATEGORIES,
   MAX_INCOME_SOURCES,
@@ -103,6 +105,8 @@ export default function InputMonthly() {
   const [loanAmt, setLoanAmt] = useState<AmountMap>({});
   const [goalAmt, setGoalAmt] = useState<AmountMap>({});
   const [expenses, setExpenses] = useState<AmountMap>({});
+  // Read-only sums from the daily log (catatan harian), per sub-category.
+  const [daily, setDaily] = useState<AmountMap>({});
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
@@ -112,11 +116,12 @@ export default function InputMonthly() {
     let active = true;
     setReady(false);
     (async () => {
-      const [rec, srcs, lns, gls] = await Promise.all([
+      const [rec, srcs, lns, gls, dls] = await Promise.all([
         getMonth(year, month),
         listIncomeSources(year),
         listLoanItems(year),
         listSavingsGoals(year),
+        listDailyLogs(year, month),
       ]);
       if (!active) return;
       setSources(srcs.map((s) => ({ id: s.id, name: s.name })));
@@ -145,6 +150,7 @@ export default function InputMonthly() {
       });
       setGoalAmt(ga);
       setExpenses(rec?.expenses ? { ...rec.expenses } : {});
+      setDaily(dailyExpenseMap(dls));
 
       setDirty(false);
       setReady(true);
@@ -170,11 +176,17 @@ export default function InputMonthly() {
     const income = sum(sources.map((s) => incomeAmt[s.id] ?? 0));
     const investment = sum(goals.map((g) => goalAmt[g.id] ?? 0));
     const loan = sum(loans.map((l) => loanAmt[l.id] ?? 0));
-    const expense = sum(EXPENSE_CATEGORIES.flatMap((c) => c.subs.map((s) => expenses[s.id] ?? 0)));
+    // Effective expense = manual input + accumulated daily log per sub-id.
+    const expense = sum(
+      EXPENSE_CATEGORIES.flatMap((c) =>
+        c.subs.map((s) => (expenses[s.id] ?? 0) + (daily[s.id] ?? 0)),
+      ),
+    );
     return { income, investment, loan, expense, remaining: income - (expense + investment + loan) };
-  }, [sources, loans, goals, incomeAmt, loanAmt, goalAmt, expenses]);
+  }, [sources, loans, goals, incomeAmt, loanAmt, goalAmt, expenses, daily]);
 
-  const catTotal = (subs: { id: string }[]) => sum(subs.map((s) => expenses[s.id] ?? 0));
+  const catTotal = (subs: { id: string }[]) =>
+    sum(subs.map((s) => (expenses[s.id] ?? 0) + (daily[s.id] ?? 0)));
 
   function setExpense(subId: string, v: number) {
     touch();
@@ -559,8 +571,15 @@ export default function InputMonthly() {
                     <div className="space-y-2.5">
                       {cat.subs.map((subItem) => (
                         <div key={subItem.id} className="flex items-center gap-3">
-                          <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-                            {subItem.name}
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm text-muted-foreground">
+                              {subItem.name}
+                            </span>
+                            {(daily[subItem.id] ?? 0) > 0 && (
+                              <span className="tnum block text-xs font-medium text-primary">
+                                + {formatRupiah(daily[subItem.id] ?? 0)} dari catatan harian
+                              </span>
+                            )}
                           </span>
                           <CurrencyInput
                             className="max-w-[10rem]"

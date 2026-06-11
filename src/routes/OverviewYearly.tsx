@@ -7,8 +7,15 @@ import {
   useIncomeSources,
   useLoanItems,
   useSavingsGoals,
+  useYearDailyLogs,
 } from '@/hooks/useFinanceData';
-import { aggregateYear, loanProgress, savingsProgress, monthHasData } from '@/lib/calc';
+import {
+  aggregateYear,
+  loanProgress,
+  savingsProgress,
+  monthHasData,
+  mergeDailyIntoRecords,
+} from '@/lib/calc';
 import { MONTHS_SHORT, monthName } from '@/lib/constants';
 import { formatRupiah, formatCompact, formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -104,30 +111,40 @@ export default function OverviewYearly() {
   const navigate = useNavigate();
   const { year, setYear, setMonth } = useAppStore();
   const records = useYearRecords(year);
+  const dailyLogs = useYearDailyLogs(year);
   const sources = useIncomeSources(year);
   const loans = useLoanItems(year);
   const goals = useSavingsGoals(year);
 
-  const stale = !!records && !!records[0] && records[0].year !== year;
+  const stale =
+    (!!records && !!records[0] && records[0].year !== year) ||
+    (!!dailyLogs && dailyLogs.year !== year);
   const loading =
     records === undefined ||
+    dailyLogs === undefined ||
     sources === undefined ||
     loans === undefined ||
     goals === undefined ||
     stale;
-  const hasData = (records ?? []).some(monthHasData);
+
+  // Daily logs folded into each month's expenses before any aggregation.
+  const effectiveRecords = useMemo(
+    () => mergeDailyIntoRecords(year, records ?? [], dailyLogs?.logs ?? []),
+    [year, records, dailyLogs],
+  );
+  const hasData = effectiveRecords.some(monthHasData);
 
   const agg = useMemo(
-    () => aggregateYear(records ?? [], sources ?? []),
-    [records, sources],
+    () => aggregateYear(effectiveRecords, sources ?? []),
+    [effectiveRecords, sources],
   );
   const progress = useMemo(
-    () => loanProgress(loans ?? [], records ?? []),
-    [loans, records],
+    () => loanProgress(loans ?? [], effectiveRecords),
+    [loans, effectiveRecords],
   );
   const savings = useMemo(
-    () => savingsProgress(goals ?? [], records ?? []),
-    [goals, records],
+    () => savingsProgress(goals ?? [], effectiveRecords),
+    [goals, effectiveRecords],
   );
 
   const summaryRows: MatrixRow[] = [

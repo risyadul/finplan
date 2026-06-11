@@ -5,6 +5,7 @@ import type {
   LoanItem,
   SavingsGoal,
   MonthlyRecord,
+  DailyLog,
   AppSettings,
 } from '@/types';
 
@@ -14,6 +15,7 @@ export class FinPlanDB extends Dexie {
   loan_items!: Table<LoanItem, string>;
   savings_goals!: Table<SavingsGoal, string>;
   monthly_records!: Table<MonthlyRecord, string>;
+  daily_logs!: Table<DailyLog, string>;
   settings!: Table<AppSettings, string>;
 
   constructor() {
@@ -28,6 +30,10 @@ export class FinPlanDB extends Dexie {
     // v2 introduces savings/investment goals.
     this.version(2).stores({
       savings_goals: 'id, year, order',
+    });
+    // v3 introduces daily expense logs (catatan harian).
+    this.version(3).stores({
+      daily_logs: 'id, year, [year+month]',
     });
   }
 }

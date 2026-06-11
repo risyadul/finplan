@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wallet, Sprout, CreditCard, TrendingDown, CalendarX2, PencilLine } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
-import { useYearRecords } from '@/hooks/useFinanceData';
-import { summarizeMonth, monthHasData, categoryTotal } from '@/lib/calc';
+import { useYearRecords, useMonthDailyLogs } from '@/hooks/useFinanceData';
+import { summarizeMonth, monthHasData, categoryTotal, mergeDailyIntoRecords } from '@/lib/calc';
 import { EXPENSE_CATEGORIES, SUB_LOOKUP, monthName } from '@/lib/constants';
 import { formatRupiah, formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -29,13 +29,19 @@ export default function OverviewMonthly() {
   const navigate = useNavigate();
   const { year, month, setYearMonth, setMonth } = useAppStore();
   const records = useYearRecords(year);
+  const dailyLogs = useMonthDailyLogs(year, month);
 
-  const rec: MonthlyRecord | undefined = useMemo(
-    () => records?.find((r) => r.month === month),
-    [records, month],
-  );
-  const stale = !!records && !!records[0] && records[0].year !== year;
-  const loading = records === undefined || stale;
+  // Effective record = saved monthly record + daily logs folded in per sub-id.
+  const rec: MonthlyRecord | undefined = useMemo(() => {
+    const base = records?.find((r) => r.month === month);
+    return mergeDailyIntoRecords(year, base ? [base] : [], dailyLogs?.logs ?? []).find(
+      (r) => r.month === month,
+    );
+  }, [records, dailyLogs, year, month]);
+  const stale =
+    (!!records && !!records[0] && records[0].year !== year) ||
+    (!!dailyLogs && (dailyLogs.year !== year || dailyLogs.month !== month));
+  const loading = records === undefined || dailyLogs === undefined || stale;
   const summary = summarizeMonth(rec);
 
   const catData = useMemo(
